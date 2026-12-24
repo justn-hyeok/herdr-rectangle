@@ -302,7 +302,7 @@ signal.pause()
         try:
             r.apply("grid", tab, "p2")
         except r.Refused as error:
-            assert "다른 화면" in str(error)
+            assert "changed elsewhere" in str(error)
         else:
             raise AssertionError("Expected conflict")
         assert len(children) == 1 and children[0].returncode is not None

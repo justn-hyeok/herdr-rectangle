@@ -2,9 +2,9 @@
   "place": "none",
   "title": "Rectangle",
   "palette": [
-    {"title":"Rectangle · 같은 너비","command":"rectangle.equal"},
-    {"title":"Rectangle · 격자","command":"rectangle.grid"},
-    {"title":"Rectangle · 왼쪽 크게","command":"rectangle.main"},
-    {"title":"Rectangle · 원래 배치","command":"rectangle.restore"}
+    {"title":"Rectangle · Equal widths","command":"rectangle.equal"},
+    {"title":"Rectangle · Grid","command":"rectangle.grid"},
+    {"title":"Rectangle · Left two-thirds","command":"rectangle.main"},
+    {"title":"Rectangle · Restore layout","command":"rectangle.restore"}
   ]
 }

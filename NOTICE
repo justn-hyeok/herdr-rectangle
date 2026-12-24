@@ -6,7 +6,7 @@ https://github.com/JinJieBeWater/herdr-t3/tree/c329f3aea8d8c501a9ac93b65fc1d8476
 Licensed under the Apache License, Version 2.0.
 
 Changes in mods/t3-menu/
-  main.js adds Korean terminal actions, layout previews and recommendations.
+  main.js adds terminal actions, layout previews and recommendations.
   popup-menu.js positions nested menus for keyboard navigation.
   mod.json adjusts the menu size.
   check-menu.cjs tests the changes.

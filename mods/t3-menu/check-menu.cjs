@@ -86,19 +86,19 @@ const choose = (props, label) => {
 };
 
 assert.deepEqual(choose({ tab: "tab", target: { id: "b1", space: "s1" } }, "Close"), [["t3-tabs.close-tab:b1"]], "a tab's Close asks and leaves first");
-assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "창 닫기"), [["t3-tabs.close-pane:p1"]], "so does a pane's");
-assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "주소 복사"), [["clipboard", "t1"]], "Copy address puts the terminal's address on the clipboard");
-assert.ok(!vm.runInContext("items", context)({ tab: "pane", target: { pane: "p1" } }, null).some((it) => it[0] === "주소 복사"), "a mod pane has no address to copy");
+assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "Close pane"), [["t3-tabs.close-pane:p1"]], "so does a pane's");
+assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "Copy address"), [["clipboard", "t1"]], "Copy address puts the terminal's address on the clipboard");
+assert.ok(!vm.runInContext("items", context)({ tab: "pane", target: { pane: "p1" } }, null).some((it) => it[0] === "Copy address"), "a mod pane has no address to copy");
 const block = vm.runInContext("items", context)({ tab: "pane", target: { pane: "block", terminal: "t1" } }, null).map((it) => it[0]);
-assert.ok(block.includes("주소 복사") && !["오른쪽으로 분할", "아래로 분할", "창 최대화", "창 닫기"].some((l) => block.includes(l)), "a terminal outside a tab has no pane to split, zoom or close");
+assert.ok(block.includes("Copy address") && !["Split right", "Split down", "Zoom pane", "Close pane"].some((l) => block.includes(l)), "a terminal outside a tab has no pane to split, zoom or close");
 assert.deepEqual(choose({ tab: "tab", target: { id: "b1", space: "s1" } }, "Rename"), [["tab.rename", { id: "b1" }]], "the rest is Herdr's");
 // Rename pane with the other names, Herdr asking for the name (an empty one unnames it).
 {
   const it = vm.runInContext("items", context)({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, null), at = (l) => it.find((x) => x[0] === l);
-  assert.equal(at("창 이름 변경")[4], at("주소 복사")[4], "in the names group (menus spec)");
+  assert.equal(at("Rename pane")[4], at("Copy address")[4], "in the names group (menus spec)");
 }
-assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "창 이름 변경"), [["pane.rename", { pane: "p1" }]]);
-assert.ok(!block.includes("창 이름 변경"), "nor rename one outside a tab");
+assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "Rename pane"), [["pane.rename", { pane: "p1" }]]);
+assert.ok(!block.includes("Rename pane"), "nor rename one outside a tab");
 // New tab names its space to t3-tabs, in view or not, so the Inbox bar reads the tab as something started there (`fresh`).
 for (const active of [true, false]) {
   spaceList[0].active = active;
@@ -127,10 +127,10 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
     const svg = fs.readFileSync(path.join(__dirname, r.icon.replace("mods/t3-menu/", "")), "utf8");
     assert.deepEqual([...new Set(svg.match(/stroke-width="[^"]*"/g))], ['stroke-width="1.75"'], `${r.label}: at 1.75`);
   }
-  assert.equal(row("아래로 분할").icon, "mods/t3-menu/icons/panel-bottom.svg");
-  assert.notEqual(row("아래로 분할").icon, row("오른쪽으로 분할").icon, "the two splits look apart");
-  assert.deepEqual([row("오른쪽으로 분할").hint, row("아래로 분할").hint, row("창 최대화").hint], [["⌘D"], ["⇧⌘D"], ["⇧⌘Enter"]], "keys as the layout writes them");
-  assert.deepEqual(row("주소 복사").hint, [], "no address on the right: only keys go there");
+  assert.equal(row("Split down").icon, "mods/t3-menu/icons/panel-bottom.svg");
+  assert.notEqual(row("Split down").icon, row("Split right").icon, "the two splits look apart");
+  assert.deepEqual([row("Split right").hint, row("Split down").hint, row("Zoom pane").hint], [["⌘D"], ["⇧⌘D"], ["⇧⌘Enter"]], "keys as the layout writes them");
+  assert.deepEqual(row("Copy address").hint, [], "no address on the right: only keys go there");
   keyReads = 0; m.render();
   assert.equal(keyReads, 1, "a draw reads the bindings once, not for each row");
   keyList = []; target = {};
@@ -141,8 +141,8 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   const pane = "adopt:p:t1", terminal = "t1";
   paneList[0].pane = pane;
   const root = { tab: "pane", target: { pane, terminal }, overlay: "root" };
-  assert.ok(!block.some(label => label.startsWith("창 배치")));
-  const submenu = choose(root, "창 배치 · 1개")[0][1];
+  assert.ok(!block.some(label => label.startsWith("Arrange panes")));
+  const submenu = choose(root, "Arrange panes · 1")[0][1];
   assert.equal(submenu.props.tab, "arrange");
   assert.equal(submenu.props.target.pane, pane);
   context.menuClosed(`o${opened}`);
@@ -171,13 +171,13 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   assert.ok(frame(rowAt(one, 0)).items[1].style.left > 1);
   assert.ok(frame(rowAt(one, 1)).items[1].style.top > 1);
   assert.equal(one.items.length, 2);
-  assert.ok(rowNamed(one, "상하 분할"));
+  assert.ok(rowNamed(one, "Split top/bottom"));
   assert.deepEqual(calls, [], "right-click never splits");
   key(single, "enter");
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [["pane.split", {direction: "right", pane}]]);
   view = {width: 600, height: 900};
-  assert.deepEqual(choose(submenu.props, "추천 · 1개  상하 분할"), [["pane.split", {direction: "down", pane}]]);
-  assert.deepEqual(choose(submenu.props, "좌우 분할"), [["pane.split", {direction: "right", pane}]]);
+  assert.deepEqual(choose(submenu.props, "Suggested · 1  Split top/bottom"), [["pane.split", {direction: "down", pane}]]);
+  assert.deepEqual(choose(submenu.props, "Split left/right"), [["pane.split", {direction: "right", pane}]]);
   view = originalView;
   const mixed = { tab: "b1", pane: "mod", terminal: null };
   paneList.push(mixed);
@@ -198,16 +198,16 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
     8: ["4×2", "rows2", "2×4", "cols2"], 9: ["3×3", "rows3", "3×3", "cols3"],
     12: ["4×3", "rows3", "3×4", "cols3"], 15: ["5×3", "rows3", "3×5", "cols3"],
     18: ["6×3", "rows3", "3×6", "cols3"], 20: ["5×4", "rows4", "4×5", "cols4"],
-    36: ["6×6", "rows6", "6×6", "cols6"], 37: ["자동 격자", "grid", "자동 격자", "grid"],
+    36: ["6×6", "rows6", "6×6", "cols6"], 37: ["Automatic grid", "grid", "Automatic grid", "grid"],
   };
   for (let count = 2; count <= 37; count++) {
     paneList = [first, { tab: "b2", pane: "other", terminal: "t0" }, { ...mixed, tab: "b2" }];
     for (let i = 2; i <= count; i++) paneList.push({ tab: "b1", pane: "p" + i, terminal: "t" + i });
-    assert.equal(items(root).find(it => it[1] === "arrange")[0], `창 배치 · ${count}개`);
+    assert.equal(items(root).find(it => it[1] === "arrange")[0], `Arrange panes · ${count}`);
     if (expected[count]) {
       for (const i of [0, 2]) {
         view = i ? {width: 600, height: 900} : originalView;
-        const title = `추천 · ${count}개  ${expected[count][i]}`;
+        const title = `Suggested · ${count}  ${expected[count][i]}`;
         assert.equal(items(submenu.props)[0][0], title);
         assert.deepEqual(choose(submenu.props, title), [[`rectangle.${expected[count][i + 1]}:${pane}`]]);
       }
@@ -229,7 +229,7 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
         ? (tall ? ["sixty-up", "main-up", "equal"] : ["sixty-left", "main", "rows"])
         : (tall ? ["sixty-up", "duo-left", "center-band"] : ["sixty-left", "duo-up", "center"]));
       if (Math.max(width, height) / Math.min(width, height) >= 3.5 && count <= 5) {
-        assert.equal(top[0][0], `추천 · ${count}개  ${tall ? "1×" + count : count + "×1"}`);
+        assert.equal(top[0][0], `Suggested · ${count}  ${tall ? "1×" + count : count + "×1"}`);
         assert.equal(modes[0], tall ? "rows" : "equal");
       }
       if (height < 550) {
@@ -243,8 +243,8 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
     }
     view = originalView;
     const rows = Array.from(items(submenu.props)).slice(6);
-    assert.deepEqual(rows.map(it => it[0]), ["맞춤 배치", "절반 배치", "비율 배치", ...(count >= 3 ? ["가운데", "모서리", "두 창 크게"] : []),
-      "균등 배치", ...(count >= 3 ? ["행과 열"] : []), "원래 배치 복원"]);
+    assert.deepEqual(rows.map(it => it[0]), ["Custom", "Halves", "Proportions", ...(count >= 3 ? ["Center", "Corners", "Two large panes"] : []),
+      "Equal sizes", ...(count >= 3 ? ["Rows and columns"] : []), "Restore layout"]);
     const ids = ["left", "right", "up", "down", "sixty-left", "sixty-right", "sixty-up", "sixty-down", "main", "main-right", "main-up", "main-down",
       "third-left", "third-right", "third-up", "third-down", ...(count >= 3 ? [
         "center", "center-band", "corner-up-left", "corner-up-right", "corner-down-left", "corner-down-right",
@@ -318,7 +318,7 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
       };
       target = root;
       const parentMenu = new context.Menu(); parentMenu.init(target, cx);
-      const parentIcon = frame(rowNamed(parentMenu.render(), "창 배치 · 7개"));
+      const parentIcon = frame(rowNamed(parentMenu.render(), "Arrange panes · 7"));
       assert.equal(new Set(parentIcon.items.map(cell => cell.style.bg)).size, 1);
       inspect(submenu.props);
       for (const row of rows.filter(r => r[1].startsWith("arrange."))) inspect({tab:row[1], target:row[2]});
@@ -329,7 +329,7 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   target = {tab:"arrange.custom", target: root.target, lit:0, overlay:"custom", parents:["base","arrange"]};
   const custom = new context.Menu(); custom.init(target, cx);
   calls = []; closed = [];
-  const staleChoice = rowNamed(custom.render(), "나머지 2열");
+  const staleChoice = rowNamed(custom.render(), "Rest in 2 columns");
   let cache = custom.boxes;
   for (const edit of [() => { view = {width: 600, height: 900}; }, () => paneList.reverse(), () => paneList.reverse()]) {
     edit();
@@ -346,26 +346,26 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   custom.render();
   assert.notEqual(custom.boxes, cache);
   assert.ok(custom.boxes.size <= 12);
-  assert.ok(rowNamed(custom.render(), "중심 창 · 2개"));
+  assert.ok(rowNamed(custom.render(), "Lead panes · 2"));
   key(custom, "down");
   key(custom, "left");
-  assert.ok(rowNamed(custom.render(), "위치 · 아래쪽"));
+  assert.ok(rowNamed(custom.render(), "Position · bottom"));
   const click = row => row.handlers.on_click({}, cx);
-  const prev = walk(rowNamed(custom.render(), "비율 · 60%")).find(n => n.style.accessibility_label === "비율 · 60% 이전");
+  const prev = walk(rowNamed(custom.render(), "Share · 60%")).find(n => n.style.accessibility_label === "Share · 60% previous");
   click(prev);
-  assert.ok(rowNamed(custom.render(), "비율 · 55%"));
+  assert.ok(rowNamed(custom.render(), "Share · 55%"));
   key(custom, "right");
-  click(rowNamed(custom.render(), "비율 · 60%"));
-  assert.ok(rowNamed(custom.render(), "비율 · 65%"));
+  click(rowNamed(custom.render(), "Share · 60%"));
+  assert.ok(rowNamed(custom.render(), "Share · 65%"));
   click(staleChoice);
   assert.deepEqual([calls, closed], [[], []]);
-  click(rowNamed(custom.render(), "나머지 2열"));
+  click(rowNamed(custom.render(), "Rest in 2 columns"));
   assert.deepEqual(calls, [["rectangle.mix-2-down-65-cols2:adopt:p:t1"]]);
   assert.deepEqual(closed, ["custom", "arrange", "base"]);
   paneList = [first, before[3]];
   calls = []; closed = [];
   assert.equal(custom.render().items.length, 3);
-  assert.ok(rowNamed(custom.render(), "비율 · 60%"));
+  assert.ok(rowNamed(custom.render(), "Share · 60%"));
   key(custom, "end");
   key(custom, "enter");
   assert.deepEqual(calls, [["rectangle.mix-1-left-60-equal:adopt:p:t1"]]);
@@ -380,7 +380,7 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   for (let i = 0; i < 6; i++) rowAt(stale, i).handlers.on_click({}, cx);
   assert.deepEqual(calls, [], "stale count cannot apply a different arrangement");
   const rerender = change.render();
-  assert.ok(rowNamed(rerender, "추천 · 36개  6×6"));
+  assert.ok(rowNamed(rerender, "Suggested · 36  6×6"));
   key(change, "home");
   key(change, "enter");
   assert.deepEqual(calls, [["rectangle.rows6:adopt:p:t1"]]);
@@ -397,11 +397,11 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   const move = (name, y) => rowNamed(sub.render(), name).handlers.on_mouse_move({
     position:{x:255,y}, bounds:{x:220, y, width:212, height:28}
   }, cx);
-  move("모서리", 120);
+  move("Corners", 120);
   elapse(100);
   assert.equal(calls[0][1].props.tab, "arrange.corner");
   const cornerId = `o${opened}`;
-  move("두 창 크게", 150);
+  move("Two large panes", 150);
   elapse(300);
   assert.equal(calls[1][1].props.tab, "arrange.duo");
   assert.deepEqual(closed, [cornerId]);
@@ -421,7 +421,7 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
   assert.deepEqual(closed, [target.overlay, parent, "root"]);
   paneList = [first];
   paneList[0].pane = "p1";
-  assert.deepEqual(choose(submenu.props, "자동 격자"), [], "the target has gone");
+  assert.deepEqual(choose(submenu.props, "Automatic grid"), [], "the target has gone");
   keyList = []; target = {};
 }
 
@@ -429,12 +429,12 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
 {
   const pane = {tab: "pane", target: {pane: "p1", terminal: "t1"}};
   const labels = () => Array.from(vm.runInContext("items", context)(pane, null), it => it[0]);
-  assert.ok(labels().includes("터미널에 우클릭 전달"));
+  assert.ok(labels().includes("Send right-click to terminal"));
   paneList[0].zoomed = true;
   terms[0].labels["herdr.right-click"] = "program";
   terms[0].parent = "t2";
   terms.push({address: "t2"});
-  assert.deepEqual(labels(), ["오른쪽으로 분할", "아래로 분할", "최대화 해제", "창 이름 변경", "주소 복사", "Herdr 우클릭 메뉴 사용", "상위로 돌려보내기 (t2)", "창 닫기"]);
+  assert.deepEqual(labels(), ["Split right", "Split down", "Exit zoom", "Rename pane", "Copy address", "Use Herdr's right-click menu", "Return to parent (t2)", "Close pane"]);
   delete paneList[0].zoomed;
   delete terms[0].labels["herdr.right-click"];
   delete terms[0].parent;

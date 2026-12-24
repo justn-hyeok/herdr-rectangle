@@ -6,7 +6,7 @@
 
 ![터미널 페인 5개와 배치 예시 6가지](preview.png)
 
-*예시 데이터로 만든 그림이야. 실제 메뉴는 한국어로 표시돼.*
+*예시 데이터로 만든 그림이야. 한국어로 설치하면 메뉴가 이렇게 표시돼.*
 
 ## 설치
 
@@ -14,8 +14,10 @@ macOS에서 Python 3.9 이상과 Herdr App이 필요해. 터미널에서 `hc`를
 
 ```sh
 git clone https://github.com/justn-hyeok/herdr-rectangle.git
-cd herdr-rectangle && python3 install.py
+cd herdr-rectangle && python3 install.py --language ko
 ```
+
+`--language ko`를 빼면 메뉴와 안내가 영어로 나와. 나중에 언어를 바꾸려면 먼저 제거해.
 
 설치 프로그램은 `HERDR_APP_HOME` 또는 기본 경로 `~/.config/herdr-app`에서 T3 메뉴 파일을 확인해. 수동 설치한 Rectangle이나 호환되지 않는 메뉴가 있으면 설치를 중단해. T3 레이아웃에 단축키 처리를 추가하고 이미 쓰는 단축키는 건너뛰어. 제거할 때 필요한 `.herdr-rectangle-backup` 폴더는 보관해 둬.
 

@@ -93,7 +93,17 @@ def reserved(obj):
     return isinstance(obj, list) and any(map(reserved, obj))
 
 
-def update(home, uninstall):
+def source(name, language):
+    text = (SOURCE / name).read_bytes().decode()
+    if language != "en":
+        for english, local in json.loads((SOURCE / f"{language}.json").read_bytes()).get(name, {}).items():
+            if english not in text:
+                raise ValueError(f"{language}.json is out of date: {name}: {english}")
+            text = text.replace(english, local)
+    return text.encode()
+
+
+def update(home, uninstall, language):
     for name in ("layouts", "mods", "mods/t3-menu", "mods/rectangle", BACKUP):
         path = home / name
         if path.is_symlink() or (path.exists() and not path.is_dir()):
@@ -128,7 +138,7 @@ def update(home, uninstall):
         if reserved(layout):
             raise ValueError("Another layout block references Rectangle.")
         if not uninstall:
-            if any(before[name] != (SOURCE / name).read_bytes() for name in RUNTIME):
+            if any(before[name] != source(name, language) for name in RUNTIME):
                 raise ValueError("Uninstall the previous version first.")
             return "Herdr Rectangle is already installed."
         for key in state["added"]:
@@ -164,7 +174,7 @@ def update(home, uninstall):
     occupied = {key for name in (SECTION, "terminal", "global") for key in keys.get(name, {})}
     added = {key: action for key, action in KEYMAP.items() if key not in occupied}
     section.update(added)
-    payload = {name: (SOURCE / name).read_bytes() for name in RUNTIME}
+    payload = {name: source(name, language) for name in RUNTIME}
     changes = {backup: before[name] for name, backup in ORIGINALS.items()}
     changes[MANIFEST] = encode({
         "version": 1, "added": list(added),
@@ -178,12 +188,12 @@ def update(home, uninstall):
     return "Herdr Rectangle installed." + (f" Preserved existing shortcuts: {skipped}" if skipped else "")
 
 
-def run(home, uninstall=False):
+def run(home, uninstall=False, language="en"):
     # Share T3's update lock. Never remove a lock acquired by another process.
     lock = home / ".herdr-t3-update.lock"
     lock.mkdir()
     try:
-        return update(home, uninstall)
+        return update(home, uninstall, language)
     finally:
         lock.rmdir()
 
@@ -191,8 +201,9 @@ def run(home, uninstall=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--uninstall", action="store_true", help="Restore T3 and remove the installed Rectangle files.")
+    parser.add_argument("--language", choices=("en", "ko"), default="en", help="Menu and message language (default: en).")
     args = parser.parse_args()
     try:
-        print(run(Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser(), args.uninstall))
+        print(run(Path(os.environ.get("HERDR_APP_HOME") or "~/.config/herdr-app").expanduser(), args.uninstall, args.language))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         parser.exit(1, f"Herdr Rectangle: {error}\n")
