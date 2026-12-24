@@ -79,6 +79,15 @@ def check(root, fixture):
     cli(root, "--uninstall")
     assert snapshot(root) == original
 
+    cli(root, "--language", "ko")
+    for name in install.RUNTIME:
+        assert (root / name).read_bytes() == install.source(name, "ko")
+    assert "창 배치" in (root / "mods/t3-menu/main.js").read_text(encoding="utf-8")
+    cli(root, "--language", "ko")
+    cli(root, reject=True)
+    cli(root, "--uninstall")
+    assert snapshot(root) == original
+
     for name in install.UPSTREAM:
         file = root / name
         file.write_bytes(b"custom menu")

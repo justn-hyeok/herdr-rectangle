@@ -133,9 +133,9 @@ function recommendations(count, target, size) {
   const tall = size?.height > size?.width;
   const aspect = size?.width > 0 && size.height > 0
     ? Math.max(size.width, size.height) / Math.min(size.width, size.height) : 16 / 9;
-  const prefix = `추천 · ${count}개  `;
+  const prefix = `Suggested · ${count}  `;
   if (count === 1) return [tall, !tall].map((down, i) => [
-    (i ? "" : prefix) + (down ? "상하 분할" : "좌우 분할"),
+    (i ? "" : prefix) + (down ? "Split top/bottom" : "Split left/right"),
     "pane.split", {direction: down ? "down" : "right", pane: target.pane},
   ]);
 
@@ -143,13 +143,13 @@ function recommendations(count, target, size) {
   const pick = (label, mode) => [label, `rectangle.${mode}`, {...target, count}];
   const across = tall ? "rows" : "equal";
   const shape = (w, h) => tall ? `${h}×${w}` : `${w}×${h}`;
-  const focus = pick(tall ? "위쪽 60:40" : "왼쪽 60:40", tall ? "sixty-up" : "sixty-left");
+  const focus = pick(tall ? "Top 60:40" : "Left 60:40", tall ? "sixty-up" : "sixty-left");
   if (count === 2) return [
     pick(prefix + shape(2, 1), across), focus,
-    pick(tall ? "위쪽 2:1" : "왼쪽 2:1", tall ? "main-up" : "main"),
-    pick(tall ? "좌우 균등" : "상하 균등", tall ? "equal" : "rows"),
-    pick(tall ? "위쪽 75%" : "왼쪽 75%", tall ? "mix-1-up-75-equal" : "mix-1-left-75-equal"),
-    pick(tall ? "오른쪽 25%" : "아래쪽 25%", tall ? "mix-1-right-25-equal" : "mix-1-down-25-equal"),
+    pick(tall ? "Top 2:1" : "Left 2:1", tall ? "main-up" : "main"),
+    pick(tall ? "Equal columns" : "Equal rows", tall ? "equal" : "rows"),
+    pick(tall ? "Top 75%" : "Left 75%", tall ? "mix-1-up-75-equal" : "mix-1-left-75-equal"),
+    pick(tall ? "Right 25%" : "Bottom 25%", tall ? "mix-1-right-25-equal" : "mix-1-down-25-equal"),
   ];
 
   let first;
@@ -158,7 +158,7 @@ function recommendations(count, target, size) {
   } else if (count === 3) {
     first = pick(prefix + "1+2", tall ? "up" : "left");
   } else if (count > 36) {
-    first = pick(prefix + "자동 격자", "grid");
+    first = pick(prefix + "Automatic grid", "grid");
   } else {
     // Prefer an exact rectangle close to the available aspect over an uneven final band.
     const wide = aspect >= 2.1;
@@ -173,27 +173,27 @@ function recommendations(count, target, size) {
   const rest = count === 3 ? "equal" : count === 4 ? (tall ? "equal" : "rows") : (tall ? "rows2" : "cols2");
   return [
     first, focus,
-    pick(tall ? "두 창 비교 · 왼쪽 ⅔" : "두 창 비교 · 위쪽 ⅔", tall ? "duo-left" : "duo-up"),
-    pick(tall ? "가운데 가로 ½" : "가운데 세로 ½", tall ? "center-band" : "center"),
-    pick(tall ? "오른쪽 30%" : "아래쪽 30%", tall ? "mix-1-right-30-rows" : "mix-1-down-30-equal"),
-    pick(tall ? "두 창 · 위쪽 55%" : "두 창 · 왼쪽 55%", `mix-2-${tall ? "up" : "left"}-55-${rest}`),
+    pick(tall ? "Compare two · left ⅔" : "Compare two · top ⅔", tall ? "duo-left" : "duo-up"),
+    pick(tall ? "Center row ½" : "Center column ½", tall ? "center-band" : "center"),
+    pick(tall ? "Right 30%" : "Bottom 30%", tall ? "mix-1-right-30-rows" : "mix-1-down-30-equal"),
+    pick(tall ? "Two panes · top 55%" : "Two panes · left 55%", `mix-2-${tall ? "up" : "left"}-55-${rest}`),
   ];
 }
 
-const directions = {left: "왼쪽", right: "오른쪽", up: "위쪽", down: "아래쪽"};
+const directions = {left: "left", right: "right", up: "top", down: "bottom"};
 const percentages = Array.from({length: 11}, (_, i) => 25 + 5 * i);
 function customItems(count, target, mix) {
   if (mix.count !== count) Object.assign(mix, {count, lead: 1, side: "left", pct: 60});
   const {lead, side, pct} = mix;
   const prefix = `mix-${lead}-${side}-${pct}-`;
   const controls = [
-    ...(count > 2 ? [[`중심 창 · ${lead}개`, "adjust", {count, field: "lead", value: lead, options: [1, 2]}]] : []),
-    [`위치 · ${directions[side]}`, "adjust", {count, field: "side", value: side, options: Object.keys(directions)}],
-    [`비율 · ${pct}%`, "adjust", {count, field: "pct", value: pct, options: percentages}],
+    ...(count > 2 ? [[`Lead panes · ${lead}`, "adjust", {count, field: "lead", value: lead, options: [1, 2]}]] : []),
+    [`Position · ${directions[side]}`, "adjust", {count, field: "side", value: side, options: Object.keys(directions)}],
+    [`Share · ${pct}%`, "adjust", {count, field: "pct", value: pct, options: percentages}],
   ];
   const choices = restLayouts(count - lead).map(rest => {
-    const label = count - lead === 1 ? "이 배치 적용" : rest === "equal" ? "나머지 좌우 균등"
-      : rest === "rows" ? "나머지 상하 균등" : `나머지 ${rest.slice(-1)}${rest.startsWith("cols") ? "열" : "행"}`;
+    const label = count - lead === 1 ? "Apply this layout" : rest === "equal" ? "Rest in equal columns"
+      : rest === "rows" ? "Rest in equal rows" : `Rest in ${rest.slice(-1)} ${rest.startsWith("cols") ? "columns" : "rows"}`;
     return [label, "rectangle." + prefix + rest, {...target, count}];
   });
   return grouped(controls, choices);
@@ -216,25 +216,25 @@ function items(p, git, mix = {}, data = paneData(p)) {
       return grouped(
         tabbed
           ? [
-              ["오른쪽으로 분할", "pane.split", { direction: "right", pane: tg.pane }],
-              ["아래로 분할", "pane.split", { direction: "down", pane: tg.pane }],
-              [tabbed.zoomed ? "최대화 해제" : "창 최대화", "pane.zoom", { pane: tg.pane }],
-              ...(count ? [[`창 배치 · ${count}개`, "arrange", { pane: tg.pane, terminal: tabbed.terminal }]] : []),
+              ["Split right", "pane.split", { direction: "right", pane: tg.pane }],
+              ["Split down", "pane.split", { direction: "down", pane: tg.pane }],
+              [tabbed.zoomed ? "Exit zoom" : "Zoom pane", "pane.zoom", { pane: tg.pane }],
+              ...(count ? [[`Arrange panes · ${count}`, "arrange", { pane: tg.pane, terminal: tabbed.terminal }]] : []),
             ]
           : [],
         [
-          ...(tabbed ? [["창 이름 변경", "pane.rename", { pane: tg.pane }]] : []),
-          ...(term ? [["주소 복사", "copy", { text: term.address }]] : []),
+          ...(tabbed ? [["Rename pane", "pane.rename", { pane: tg.pane }]] : []),
+          ...(term ? [["Copy address", "copy", { text: term.address }]] : []),
           ...(term
             ? [
                 toProgram
-                  ? ["Herdr 우클릭 메뉴 사용", "terminal.right_click", { terminal: term.address, to: "menu" }]
-                  : ["터미널에 우클릭 전달", "terminal.right_click", { terminal: term.address, to: "program" }],
+                  ? ["Use Herdr's right-click menu", "terminal.right_click", { terminal: term.address, to: "menu" }]
+                  : ["Send right-click to terminal", "terminal.right_click", { terminal: term.address, to: "program" }],
               ]
             : []),
-          ...(parent ? [[`상위로 돌려보내기 (${parent.name || parent.address})`, "terminal.park", { terminal: term.address }]] : []),
+          ...(parent ? [[`Return to parent (${parent.name || parent.address})`, "terminal.park", { terminal: term.address }]] : []),
         ],
-        tabbed ? [["창 닫기", "pane.close", { pane: tg.pane }]] : [],
+        tabbed ? [["Close pane", "pane.close", { pane: tg.pane }]] : [],
       );
     }
     case "arrange":
@@ -250,46 +250,46 @@ function items(p, git, mix = {}, data = paneData(p)) {
       if (!count || target.terminal !== tg.terminal) return [];
       if (count === 1) return p.tab === "arrange" ? grouped(recommendations(count, tg, size)) : [];
       if (p.tab === "arrange.custom") return customItems(count, tg, mix);
-      const halves = [["왼쪽 절반", "rectangle.left", tg], ["오른쪽 절반", "rectangle.right", tg],
-        ["위쪽 절반", "rectangle.up", tg], ["아래쪽 절반", "rectangle.down", tg]];
-      const equal = [["자동 격자", "rectangle.grid", tg], ["같은 너비로 정렬", "rectangle.equal", tg],
-        ["같은 높이로 정렬", "rectangle.rows", tg]];
+      const halves = [["Left half", "rectangle.left", tg], ["Right half", "rectangle.right", tg],
+        ["Top half", "rectangle.up", tg], ["Bottom half", "rectangle.down", tg]];
+      const equal = [["Automatic grid", "rectangle.grid", tg], ["Equal widths", "rectangle.equal", tg],
+        ["Equal heights", "rectangle.rows", tg]];
       if (p.tab === "arrange.half") return grouped(halves);
       if (p.tab === "arrange.equal") return grouped(equal);
       if (p.tab === "arrange.ratio") return grouped(
-        [["왼쪽 60%", "rectangle.sixty-left", tg], ["오른쪽 60%", "rectangle.sixty-right", tg],
-         ["위쪽 60%", "rectangle.sixty-up", tg], ["아래쪽 60%", "rectangle.sixty-down", tg]],
-        [["왼쪽 ⅔", "rectangle.main", tg], ["오른쪽 ⅔", "rectangle.main-right", tg],
-         ["위쪽 ⅔", "rectangle.main-up", tg], ["아래쪽 ⅔", "rectangle.main-down", tg]],
-        [["왼쪽 ⅓", "rectangle.third-left", tg], ["오른쪽 ⅓", "rectangle.third-right", tg],
-         ["위쪽 ⅓", "rectangle.third-up", tg], ["아래쪽 ⅓", "rectangle.third-down", tg]],
+        [["Left 60%", "rectangle.sixty-left", tg], ["Right 60%", "rectangle.sixty-right", tg],
+         ["Top 60%", "rectangle.sixty-up", tg], ["Bottom 60%", "rectangle.sixty-down", tg]],
+        [["Left ⅔", "rectangle.main", tg], ["Right ⅔", "rectangle.main-right", tg],
+         ["Top ⅔", "rectangle.main-up", tg], ["Bottom ⅔", "rectangle.main-down", tg]],
+        [["Left ⅓", "rectangle.third-left", tg], ["Right ⅓", "rectangle.third-right", tg],
+         ["Top ⅓", "rectangle.third-up", tg], ["Bottom ⅓", "rectangle.third-down", tg]],
       );
       if (count < 3 && p.tab !== "arrange") return [];
       if (p.tab === "arrange.center") return grouped(
-        [["가운데 세로 띠", "rectangle.center", tg], ["가운데 가로 띠", "rectangle.center-band", tg]],
+        [["Center column", "rectangle.center", tg], ["Center row", "rectangle.center-band", tg]],
       );
       if (p.tab === "arrange.corner") return grouped(
-        [["왼쪽 위", "rectangle.corner-up-left", tg], ["오른쪽 위", "rectangle.corner-up-right", tg],
-         ["왼쪽 아래", "rectangle.corner-down-left", tg], ["오른쪽 아래", "rectangle.corner-down-right", tg]],
+        [["Top left", "rectangle.corner-up-left", tg], ["Top right", "rectangle.corner-up-right", tg],
+         ["Bottom left", "rectangle.corner-down-left", tg], ["Bottom right", "rectangle.corner-down-right", tg]],
       );
       if (p.tab === "arrange.duo") return grouped(
-        [["왼쪽에 두 창", "rectangle.duo-left", tg], ["오른쪽에 두 창", "rectangle.duo-right", tg],
-         ["위쪽에 두 창", "rectangle.duo-up", tg], ["아래쪽에 두 창", "rectangle.duo-down", tg]],
+        [["Two on the left", "rectangle.duo-left", tg], ["Two on the right", "rectangle.duo-right", tg],
+         ["Two on top", "rectangle.duo-up", tg], ["Two on the bottom", "rectangle.duo-down", tg]],
       );
       if (p.tab === "arrange.fixed") {
         const sizes = [2, 3, 4, 5, 6].filter(n => n < count);
-        return grouped(sizes.map(n => [`${n}열로 정렬`, `rectangle.cols${n}`, tg]),
-          sizes.map(n => [`${n}행으로 정렬`, `rectangle.rows${n}`, tg]));
+        return grouped(sizes.map(n => [`${n} columns`, `rectangle.cols${n}`, tg]),
+          sizes.map(n => [`${n} rows`, `rectangle.rows${n}`, tg]));
       }
       return grouped(
         recommendations(count, tg, size),
-        [["맞춤 배치", "arrange.custom", tg], ["절반 배치", "arrange.half", tg]],
-        [["비율 배치", "arrange.ratio", tg], ...(count >= 3 ? [
-          ["가운데", "arrange.center", tg], ["모서리", "arrange.corner", tg], ["두 창 크게", "arrange.duo", tg],
+        [["Custom", "arrange.custom", tg], ["Halves", "arrange.half", tg]],
+        [["Proportions", "arrange.ratio", tg], ...(count >= 3 ? [
+          ["Center", "arrange.center", tg], ["Corners", "arrange.corner", tg], ["Two large panes", "arrange.duo", tg],
         ] : [])],
-        [["균등 배치", "arrange.equal", tg],
-         ...(count >= 3 ? [["행과 열", "arrange.fixed", tg]] : [])],
-        [["원래 배치 복원", "rectangle.restore", tg]],
+        [["Equal sizes", "arrange.equal", tg],
+         ...(count >= 3 ? [["Rows and columns", "arrange.fixed", tg]] : [])],
+        [["Restore layout", "rectangle.restore", tg]],
       );
     }
     case "tab": {
@@ -562,7 +562,7 @@ export default class Menu extends View {
 
   arrows(id, label, t) {
     return h_flex().gap(4).children([-1, 1].map(step =>
-      h_flex().id(id + step).role("button").accessibility_label(label + (step < 0 ? " 이전" : " 다음"))
+      h_flex().id(id + step).role("button").accessibility_label(label + (step < 0 ? " previous" : " next"))
         .w(26).h(22).items_center().justify_center().rounded(4).text_color(t.foreground)
         .cursor_pointer().hover(s => s.bg(t.border)).child(step < 0 ? "‹" : "›")
         .on_click((_e, cx) => { cx.stop_propagation(); this.adjust(id, step, cx); })

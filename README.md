@@ -6,7 +6,7 @@ Arrange existing terminal panes inside a [Herdr T3](https://github.com/JinJieBeW
 
 ![Five sample panes and miniature layout previews](preview.png)
 
-*Illustration with sample data. The pane menu is in Korean.*
+*Illustration with sample data, showing the Korean menu.*
 
 ## Install
 
@@ -17,14 +17,16 @@ git clone https://github.com/justn-hyeok/herdr-rectangle.git
 cd herdr-rectangle && python3 install.py
 ```
 
+Menus and messages are in English. For Korean, run `python3 install.py --language ko`. To switch later, uninstall first.
+
 The installer uses `HERDR_APP_HOME` or `~/.config/herdr-app`. It adds a keyboard listener to the T3 layout, installs the menu changes, and skips conflicting shortcuts. It refuses to overwrite a manual Rectangle installation. Keep the backup in `.herdr-rectangle-backup` for removal.
 
 ## Try it
 
 1. Open a local terminal tab. Press **⌘D** to split right or **⇧⌘D** to split down.
-2. Right-click a pane and open **창 배치** (Arrange panes). Use Shift + right-click if a program captures the mouse.
-3. Pick one of six suggestions, or open **맞춤 배치** (Custom). Set the number of lead panes, edge and share, then click a preview row to apply. A single pane offers two split directions.
-4. Choose **원래 배치 복원** (Restore) to return to the layout saved before the first change.
+2. Right-click a pane and open **Arrange panes**. Use Shift + right-click if a program captures the mouse.
+3. Pick one of six suggestions, or open **Custom**. Set the number of lead panes, edge and share, then click a preview row to apply. A single pane offers two split directions.
+4. Choose **Restore layout** to return to the layout saved before the first change.
 
 With two lead panes, the second is the next pane in the layout tree, wrapping at the end. The pair can take 25–75% of the tab in 5% steps. The remaining panes can share rows or columns. With six panes, the custom controls produce 570 distinct geometries, ignoring pane identities.
 

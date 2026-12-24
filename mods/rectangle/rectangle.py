@@ -19,7 +19,7 @@ MODES = DIRECTIONS | FIXED | CORNERS | {
     "main", "main-right", "main-up", "main-down", "center", "center-band", "equal", "rows", "grid", "restore",
 } | {f"{kind}-{d}" for d in DIRECTIONS for kind in ("duo", "third", "sixty")}
 CUSTOM = re.compile(r"mix-([12])-(left|right|up|down)-(25|[3-6][05]|70|75)-(equal|rows|(?:cols|rows)[2-6])")
-UNSUPPORTED = "이 탭은 지원하지 않아요. 로컬 터미널만 있는 탭을 선택해 주세요."
+UNSUPPORTED = "This tab isn't supported. Choose a tab with only local terminals."
 
 
 class Refused(Exception):
@@ -46,8 +46,8 @@ def rpc(method, *, process, **params):
         raise ValueError("Unexpected reply")
     if "error" in reply:
         if reply["error"].get("data", {}).get("kind") == "conflict":
-            raise Refused("다른 화면에서 배치가 바뀌었어요. 다시 시도해 주세요.")
-        raise Refused("Herdr가 배치 요청을 거절했어요.")
+            raise Refused("The layout changed elsewhere. Try again.")
+        raise Refused("Herdr rejected the layout change.")
     return reply["result"]
 
 
@@ -107,8 +107,8 @@ def arrange(mode, tab, pane, leaves, aspect=16/9):
         count = int(layout[-1])
         columns = layout.startswith("cols")
         if len(items) <= count:
-            unit = "열" if columns else "행"
-            raise Refused(f"{count}{unit} 배치에는 창이 {count + 1}개 이상 필요해요.")
+            unit = "columns" if columns else "rows"
+            raise Refused(f"Arranging {count} {unit} needs at least {count + 1} panes.")
         return bands(items, count, columns)
 
     blocks = list(leaves.values())
@@ -120,7 +120,7 @@ def arrange(mode, tab, pane, leaves, aspect=16/9):
         lead = leaves[pane]
         others = [b for b in blocks if b["id"] != pane]
         if len(others) < 2 and mode.startswith(("center", "corner-", "duo-")):
-            raise Refused("이 배치에는 창이 3개 이상 필요해요.")
+            raise Refused("This layout needs at least 3 panes.")
         if mode.startswith("center"):
             band = mode == "center-band"
             mid = (len(others) + 1) // 2
@@ -142,7 +142,7 @@ def arrange(mode, tab, pane, leaves, aspect=16/9):
                 number, direction, percent, layout = custom.groups()
                 remaining = len(blocks) - int(number)
                 if remaining < 1 or (remaining == 1 and layout != "equal"):
-                    raise Refused("맞춤 배치에 필요한 창이 부족해요.")
+                    raise Refused("There aren't enough panes for this custom layout.")
                 duo = number == "2"
                 weights = [int(percent), 100 - int(percent)]
             else:
@@ -322,13 +322,13 @@ def update(process, mode, tab_id, pane_id, aspect):
     if pane_id not in leaves or len({b["content"]["terminal"] for b in leaves.values()}) != len(leaves):
         raise Refused(UNSUPPORTED)
     if len(leaves) < 2:
-        raise Refused("같은 탭에 터미널이 두 개 이상 필요해요. ⌘D로 분할해 보세요.")
+        raise Refused("This tab needs at least two terminals. Press ⌘D to split.")
     path = DATA / (tab_id + ".json")
     previous = json.loads(path.read_text()) if path.exists() else None
     unchanged = previous and previous["expected"] == current
     if mode == "restore":
         if not unchanged:
-            raise Refused("저장된 배치가 없거나 탭 구성이 바뀌어 복원하지 않았어요.")
+            raise Refused("Nothing was restored: there is no saved layout, or the tab's panes changed.")
         target = restore(previous["original"], leaves)
         if leaves or target["id"] != tab_id or structure(target, {}) != previous["original"]:
             raise Refused(UNSUPPORTED)
@@ -371,5 +371,5 @@ if __name__ == "__main__":
         print(error)
         sys.exit(1)
     except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
-        print("Herdr 배치 정보를 확인할 수 없어요. 현재 배치를 확인해 주세요.")
+        print("Couldn't read Herdr's layout. Check the current arrangement.")
         sys.exit(1)

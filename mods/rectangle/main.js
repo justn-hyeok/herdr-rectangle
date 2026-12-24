@@ -15,9 +15,9 @@ export default class Rectangle extends View {
         let error;
         if (!here?.pane || here.shown || space?.machine !== null ||
             !panes().some(p => p.tab === here.tab && p.pane === pane && p.terminal)) {
-          error = "이 Mac의 탭에서 터미널을 선택해 주세요.";
+          error = "Select a terminal in a tab on this Mac.";
         } else if (space.tabs.find(t => t.id === here.tab)?.zoomed) {
-          error = "⌘⇧Enter로 최대화를 해제해 주세요.";
+          error = "Press ⌘⇧Enter to exit zoom first.";
         } else {
           try {
             const viewport = globalThis.window?.viewport_size?.();
@@ -25,9 +25,9 @@ export default class Rectangle extends View {
             const result = await exec("python3", [
               appHome() + "/mods/rectangle/rectangle.py", mode, here.tab, pane, String(aspect),
             ], {timeout: 10000});
-            if (result.code !== 0) error = result.stdout.trim() || "배치를 적용하지 못했어요.";
+            if (result.code !== 0) error = result.stdout.trim() || "Couldn't apply the layout.";
           } catch {
-            error = "Rectangle 실행에 실패했어요. Python과 hc를 확인해 주세요.";
+            error = "Rectangle couldn't run. Check that python3 and hc are installed.";
           }
         }
         if (error) notify({title: "Rectangle", body: error, level: "warning"});
