@@ -266,6 +266,60 @@ def assignment(cost):
     return [row - 1 for row in owner[1:]]
 
 
+def stable_assignment(cost, before, after):
+    """Compare alternatives only for long jumps or reversed pane order."""
+    def points(rects):
+        return [(round(x + w / 2, 10), round(y + h / 2, 10)) for x, y, w, h in rects]
+
+    start, end = points(before), points(after)
+    n = len(start)
+
+    def reversals(order):
+        return sum((start[i][axis] - start[j][axis]) * (end[a][axis] - end[b][axis]) < 0
+                   for a, i in enumerate(order) for b, j in enumerate(order[:a]) for axis in (0, 1))
+
+    def metrics(order):
+        moves = [math.dist(start[i], end[j]) for j, i in enumerate(order)]
+        return (sum(d > 0.5 + 1e-9 for d in moves), reversals(order),
+                max(moves, default=0), sum(moves))
+
+    original = assignment(cost)
+    best = original
+    score = metrics(original)
+    jumps, flips, longest, total = score
+    if not jumps and not flips:
+        return original
+
+    # Tied centers share a rank. Only movable panes participate.
+    def ranks(positions):
+        columns = list(zip(*positions))
+        return [tuple(sum((x > y) - (x < y) for y in column) / n
+                      for x, column in zip(point, columns)) for point in positions]
+
+    # The distance score uses 1e10 units and the tie-breaker scales by n cubed.
+    scale = 10**10 * n**3
+
+    def candidates():
+        if flips:
+            old, new = ranks(start), ranks(end)
+            yield assignment([[cost[i][j] + round(0.2 * scale * math.dist(u, v)**2)
+                               for j, v in enumerate(new)] for i, u in enumerate(old)])
+        if jumps:
+            yield assignment([[cost[i][j] + (scale if math.dist(u, v) > 0.5 + 1e-9 else 0)
+                               for j, v in enumerate(end)] for i, u in enumerate(start)])
+
+    # Prefer fewer jumps, then fewer reversals. Keep stationary panes fixed.
+    # Bound extra travel to 2% overall and 2% of the long edge for the worst move.
+    for option in candidates():
+        if option == original or any(start[i] == end[j] and option[j] != i for j, i in enumerate(original)):
+            continue
+        result = metrics(option)
+        if (result[:2] < score[:2] and result[1] <= flips and result[2] <= longest + 0.02
+                and result[3] <= total * 1.02 + 1e-9):
+            best, score = option, result
+    return best
+
+
 def place(current, slots, mode, pane, order, aspect):
     pinned = set()
     if mode not in FIXED and mode not in ("grid", "equal", "rows"):
@@ -282,10 +336,10 @@ def place(current, slots, mode, pane, order, aspect):
     targets = [key for key in after if key not in pinned]
     # Break symmetric ties by traversal order, independent of floating point noise.
     n = len(sources)
-    # The sum of all rank penalties is strictly less than n cubed.
     cost = [[travel(before[src], after[dst]) * n**3 + (i - j) ** 2
              for j, dst in enumerate(targets)] for i, src in enumerate(sources)]
-    assigned = {key: sources[i] for key, i in zip(targets, assignment(cost))}
+    chosen = stable_assignment(cost, [before[k] for k in sources], [after[k] for k in targets])
+    assigned = {key: sources[i] for key, i in zip(targets, chosen)}
 
     def fill(node):
         if node["type"] == "block":

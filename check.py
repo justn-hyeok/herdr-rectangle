@@ -66,6 +66,19 @@ for start, end, aspect in [("equal", "cols2", 16/9), ("rows", "rows2", 9/16)]:
     placed = r.place(current, slots, end, "a", order, aspect)
     assert list(r.centers(placed, aspect)) == order
 
+# With two columns of four panes, expanding A used to invert two rows.
+aspect = 16/9
+current = layout("cols2", "abcdefgh", "a", aspect)
+before = r.centers(current, aspect)
+slots = layout("left", before, "a", aspect)
+placed = r.place(current, slots, "left", "a", list(before), aspect)
+after = r.centers(placed, aspect)
+assert after["a"][0] == 0.25
+for i in "bcdefgh":
+    for j in "bcdefgh":
+        for axis in (0, 1):
+            assert (before[i][axis] - before[j][axis]) * (after[i][axis] - after[j][axis]) >= -1e-10
+
 # Enlarging C on the right used to send D over half the tab height.
 aspect = 9/16
 current = layout("center", "abcd", "a", aspect)
