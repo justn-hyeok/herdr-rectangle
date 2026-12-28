@@ -43,7 +43,7 @@ With two lead panes, the second is the next pane in the layout tree, wrapping at
 
 - Local terminal panes only. Exit pane zoom before arranging. Remote tabs and tabs containing mod panes are unsupported.
 - The helper reads the local `herdr-app` layout document through `hc connect` and writes the new layout only if the version still matches. It depends on Herdr's tree format. Check compatibility after upgrades.
-- Matching splits keep their pane order when possible. Other layouts minimize squared travel between pane centers while honoring explicit placements. Mixed pixel and relative sizes use estimated positions.
+- Matching splits keep their pane order when possible. Other layouts favor staying in place and overlapping the old pane area. Longer moves cost more, especially beyond 45% of the long edge. Explicit placements take priority. Mixed pixel and relative sizes use estimated positions.
 - Restore data under `data/rectangle` contains layout structure, pane IDs and sizing. Manual layout changes can invalidate restore. Terminal output is never part of the saved layout.
 
 ## Remove
