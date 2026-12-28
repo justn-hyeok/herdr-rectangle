@@ -44,6 +44,7 @@ With two lead panes, the second is the next pane in the layout tree, wrapping at
 - Local terminal panes only. Exit pane zoom before arranging. Remote tabs and tabs containing mod panes are unsupported.
 - The helper reads the local `herdr-app` layout document through `hc connect` and writes the new layout only if the version still matches. It depends on Herdr's tree format. Check compatibility after upgrades.
 - Matching splits keep their pane order when possible. Other layouts favor staying in place and overlapping the old pane area. Longer moves cost more, especially beyond 45% of the long edge. Explicit placements take priority. Mixed pixel and relative sizes use estimated positions.
+- When movable panes reverse horizontal or vertical order or jump over half the long edge, the helper compares alternative placements. It preserves stationary centers and accepts at most 2% extra total travel and an increase of 2% of the long edge in the longest move.
 - Restore data under `data/rectangle` contains layout structure, pane IDs and sizing. Manual layout changes can invalidate restore. Terminal output is never part of the saved layout.
 
 ## Remove
@@ -55,6 +56,14 @@ From the checkout, run `python3 install.py --uninstall`. Uninstall before updati
 ```sh
 python3 -B check.py
 python3 -B check-install.py /path/to/herdr-t3
+```
+
+To reproduce the placement comparison, save the previous helper and run the deterministic simulation. It excludes explicitly pinned panes from the metrics.
+
+```sh
+baseline=$(mktemp -d)
+git show 76891cf:mods/rectangle/rectangle.py > "$baseline/rectangle.py"
+python3 -B compare.py "$baseline/rectangle.py" --seed 87193 --cases 10000
 ```
 
 The menu uses shared modules from T3. To test it without touching your running app, copy the pinned T3 menu to a temporary directory and overlay this repository's files. Use Node.js 22+.
