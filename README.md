@@ -66,6 +66,14 @@ git show 76891cf:mods/rectangle/rectangle.py > "$baseline/rectangle.py"
 python3 -B compare.py "$baseline/rectangle.py" --seed 87193 --cases 10000
 ```
 
+To check that the faster matching algorithm preserves every pane’s bounds, use the pre-optimization version as the baseline. Timing measures placement only, excluding CLI startup, slot creation and Herdr communication. Each number is the median of six batches of 100 placements, alternating the order of the two versions.
+
+```sh
+baseline=$(mktemp -d)
+git show 4d84600:mods/rectangle/rectangle.py > "$baseline/rectangle.py"
+python3 -B compare.py "$baseline/rectangle.py" --exact --timing --seed 87193 --cases 10000
+```
+
 The menu uses shared modules from T3. To test it without touching your running app, copy the pinned T3 menu to a temporary directory and overlay this repository's files. Use Node.js 22+.
 
 ```sh
