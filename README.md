@@ -26,7 +26,8 @@ The installer uses `HERDR_APP_HOME` or `~/.config/herdr-app`. It adds a keyboard
 1. Open a local terminal tab. Press **⌘D** to split right or **⇧⌘D** to split down.
 2. Right-click a pane and open **Arrange panes**. Use Shift + right-click if a program captures the mouse.
 3. Pick one of six suggestions, or open **Custom**. Set the number of lead panes, edge and share, then click a preview row to apply. A single pane offers two split directions.
-4. Choose **Restore layout** to return to the layout saved before the first change.
+4. Choose **Undo layout** or **Redo layout** under **Layout history** or in the command palette to step through up to 20 changes per tab. Applying a different layout after undo clears redo.
+5. **Restore layout** returns to the original layout even after 20 changes and clears both stacks.
 
 With two lead panes, the second is the next pane in the layout tree, wrapping at the end. The pair can take 25–75% of the tab in 5% steps. The remaining panes can share rows or columns. With six panes, the custom controls produce 570 distinct geometries, ignoring pane identities.
 

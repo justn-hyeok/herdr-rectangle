@@ -12,6 +12,8 @@ from tempfile import NamedTemporaryFile
 import uuid
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "rectangle"
+HISTORY_LIMIT = 20
+HISTORY = {"undo", "redo"}
 DIRECTIONS = {"left", "right", "up", "down"}
 FIXED = {f"{axis}{n}" for axis in ("cols", "rows") for n in range(2, 7)}
 CORNERS = {f"corner-{y}-{x}" for y in ("up", "down") for x in ("left", "right")}
@@ -299,7 +301,7 @@ def apply(mode, tab_id, pane_id, aspect=16/9):
     aspect = float(aspect)
     if not math.isfinite(aspect) or aspect <= 0:
         aspect = 16/9
-    if (mode not in MODES and not CUSTOM.fullmatch(mode)) or not re.fullmatch(r"tb[a-f0-9]{32}", tab_id):
+    if (mode not in MODES and mode not in HISTORY and not CUSTOM.fullmatch(mode)) or not re.fullmatch(r"tb[a-f0-9]{32}", tab_id):
         raise Refused(UNSUPPORTED)
     hc = shutil.which("hc") or str(Path.home() / ".local/bin/hc")
     with subprocess.Popen([hc, "connect"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -326,12 +328,23 @@ def update(process, mode, tab_id, pane_id, aspect):
     path = DATA / (tab_id + ".json")
     previous = json.loads(path.read_text()) if path.exists() else None
     unchanged = previous and previous["expected"] == current
+    undo = previous.get("undo", []) if unchanged else []
+    redo = previous.get("redo", []) if unchanged else []
+    snapshot = {"layout": current, "intent": previous.get("intent") if unchanged else None}
     if mode == "restore":
         if not unchanged:
             raise Refused("Nothing was restored: there is no saved layout, or the tab's panes changed.")
-        target = restore(previous["original"], leaves)
-        if leaves or target["id"] != tab_id or structure(target, {}) != previous["original"]:
-            raise Refused(UNSUPPORTED)
+        expected = previous["original"]
+    elif mode in HISTORY:
+        stack = undo if mode == "undo" else redo
+        if not stack:
+            raise Refused("No matching layout history for this tab.")
+        expected = stack[-1]["layout"]
+        intent = stack[-1]["intent"]
+        if mode == "undo":
+            undo, redo = undo[:-1], redo + [snapshot]
+        else:
+            undo, redo = undo + [snapshot], redo[:-1]
     else:
         slots = {key: {"type": "block", "id": key} for key in leaves}
         layout = arrange(mode, tab_id, pane_id, slots, aspect)
@@ -341,12 +354,14 @@ def update(process, mode, tab_id, pane_id, aspect):
         expected = place(current, layout, mode, pane_id, list(leaves), aspect)
         if same_layout(expected, current):
             return
-        target = restore(expected, leaves)
-        if leaves or structure(target, {}) != expected:
-            raise Refused(UNSUPPORTED)
+        undo, redo = (undo + [snapshot])[-HISTORY_LIMIT:], []
+    target = restore(expected, leaves)
+    if leaves or target["id"] != tab_id or structure(target, {}) != expected:
+        raise Refused(UNSUPPORTED)
+    if mode != "restore":
         # Save before writing so a lost reply never loses the original layout.
         save(path, {"original": previous["original"] if unchanged else current,
-                    "expected": expected, "intent": intent})
+                    "expected": expected, "intent": intent, "undo": undo, "redo": redo})
     tab["root"] = target
     try:
         rpc("doc.set", process=process, value=doc["value"], version=doc["version"])

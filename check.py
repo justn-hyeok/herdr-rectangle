@@ -61,6 +61,49 @@ with TemporaryDirectory() as temp, patch.object(r, "rpc", rpc), patch.object(r.s
         r.structure(root, blocks)
         return list(blocks)
 
+    # A rejected write must leave both stacks intact, and a no-op must preserve redo.
+    reject("undo")
+    reject("redo")
+    r.apply("equal", tab, "p2")
+    first = copy.deepcopy(slot["root"])
+    r.apply("grid", tab, "p2")
+    second = copy.deepcopy(slot["root"])
+    fail = True
+    reject("undo")
+    fail = False
+    r.apply("undo", tab, "p2")
+    assert slot["root"] == first
+    r.apply("equal", tab, "p2")
+    r.apply("undo", tab, "p2")
+    assert slot["root"] == original
+    reject("undo")
+    r.apply("redo", tab, "p2")
+    assert slot["root"] == first
+    fail = True
+    reject("redo")
+    fail = False
+    r.apply("redo", tab, "p2")
+    assert slot["root"] == second
+    reject("redo")
+    r.apply("undo", tab, "p2")
+    r.apply("left", tab, "p2")
+    reject("redo")
+    slot["root"]["children"].reverse()
+    reject("undo")
+    slot["root"]["children"].reverse()
+    r.apply("restore", tab, "p2")
+    assert slot["root"] == original
+    reject("undo")
+    reject("redo")
+
+    with patch.object(r, "HISTORY_LIMIT", 2):
+        for mode in ("left", "right", "grid", "undo", "undo"):
+            r.apply(mode, tab, "p2")
+        reject("undo")
+        r.apply("restore", tab, "p2")
+        assert slot["root"] == original
+        reject("redo")
+
     # Same 2x2 screen, opposite traversal: no pane may jump across the diagonal.
     four = copy.deepcopy(panes[:4])
     four[0].pop("size")
