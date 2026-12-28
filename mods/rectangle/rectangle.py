@@ -219,16 +219,18 @@ def travel(a, b):
     x, y, w, h = a
     u, v, p, q = b
     dx, dy = x - u + (w - p) / 2, y - v + (h - q) / 2
-    shared = (max(0, min(x + w, u + p) - max(x, u)) *
-              max(0, min(y + h, v + q) - max(y, v)))
+    # Most candidate cells are disjoint. Only compute the intersection
+    # for pairs that pass both interval checks.
+    shared = 0
+    if x < u + p and u < x + w and y < v + q and v < y + h:
+        shared = (min(x + w, u + p) - max(x, u)) * (min(y + h, v + q) - max(y, v))
     # Coordinates use the tab's longer edge as one unit. Penalize long
     # jumps more steeply, but allow short moves to avoid stranding a pane.
     distance2 = dx * dx + dy * dy
-    jump = max(0, distance2 - 0.45 ** 2)
+    jump = distance2 - 0.45 ** 2 if distance2 > 0.45 ** 2 else 0
     stay = 0.025 if distance2 < 1e-20 else 0
     score = distance2 + 0.35 * math.sqrt(distance2) + 1.5 * jump - 0.25 * shared - stay
     return round(score * 10**10)
-
 
 
 def assignment(cost):
@@ -239,27 +241,31 @@ def assignment(cost):
     for row in range(1, n + 1):
         owner[0] = row
         column = 0
+        # Store distances before subtracting the common offset. Apply
+        # potential updates once, when the augmenting path is complete.
         best = [math.inf] * (n + 1)
-        used = [False] * (n + 1)
+        remaining = list(range(1, n + 1))
+        visited = []
+        offset = 0
         while owner[column]:
-            used[column] = True
+            visited.append((column, offset))
             i = owner[column]
-            delta, next_column = math.inf, 0
-            for j in range(1, n + 1):
-                if used[j]:
-                    continue
-                reduced = cost[i - 1][j - 1] - u[i] - v[j]
+            costs = cost[i - 1]
+            shift = offset - u[i]
+            minimum, next_column = math.inf, 0
+            for j in remaining:
+                reduced = costs[j - 1] + shift - v[j]
                 if reduced < best[j]:
                     best[j], previous[j] = reduced, column
-                if best[j] < delta or (best[j] == delta and owner[next_column] and not owner[j]):
-                    delta, next_column = best[j], j
-            for j in range(n + 1):
-                if used[j]:
-                    u[owner[j]] += delta
-                    v[j] -= delta
-                else:
-                    best[j] -= delta
-            column = next_column
+                if best[j] < minimum or (best[j] == minimum and owner[next_column] and not owner[j]):
+                    minimum, next_column = best[j], j
+            column, offset = next_column, minimum
+            if owner[column]:
+                remaining.remove(column)
+        for j, entered in visited:
+            delta = offset - entered
+            u[owner[j]] += delta
+            v[j] -= delta
         while column:
             owner[column] = owner[previous[column]]
             column = previous[column]
@@ -336,9 +342,12 @@ def place(current, slots, mode, pane, order, aspect):
     targets = [key for key in after if key not in pinned]
     # Break symmetric ties by traversal order, independent of floating point noise.
     n = len(sources)
-    cost = [[travel(before[src], after[dst]) * n**3 + (i - j) ** 2
-             for j, dst in enumerate(targets)] for i, src in enumerate(sources)]
-    chosen = stable_assignment(cost, [before[k] for k in sources], [after[k] for k in targets])
+    scale = n**3
+    starts = [before[k] for k in sources]
+    ends = [after[k] for k in targets]
+    cost = [[travel(src, dst) * scale + (i - j) ** 2
+             for j, dst in enumerate(ends)] for i, src in enumerate(starts)]
+    chosen = stable_assignment(cost, starts, ends)
     assigned = {key: sources[i] for key, i in zip(targets, chosen)}
 
     def fill(node):
