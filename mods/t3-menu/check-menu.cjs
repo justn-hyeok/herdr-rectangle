@@ -244,13 +244,13 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
     view = originalView;
     const rows = Array.from(items(submenu.props)).slice(6);
     assert.deepEqual(rows.map(it => it[0]), ["Custom", "Halves", "Proportions", ...(count >= 3 ? ["Center", "Corners", "Two large panes"] : []),
-      "Equal sizes", ...(count >= 3 ? ["Rows and columns"] : []), "Restore layout"]);
+      "Equal sizes", ...(count >= 3 ? ["Rows and columns"] : []), "Layout history"]);
     const ids = ["left", "right", "up", "down", "sixty-left", "sixty-right", "sixty-up", "sixty-down", "main", "main-right", "main-up", "main-down",
       "third-left", "third-right", "third-up", "third-down", ...(count >= 3 ? [
         "center", "center-band", "corner-up-left", "corner-up-right", "corner-down-left", "corner-down-right",
         "duo-left", "duo-right", "duo-up", "duo-down"
       ] : []), "grid", "equal", "rows", ...["cols", "rows"].flatMap(prefix =>
-        [2, 3, 4, 5, 6].filter(n => n < count).map(n => prefix + n)), "restore"];
+        [2, 3, 4, 5, 6].filter(n => n < count).map(n => prefix + n)), "undo", "redo", "restore"];
     if ([2, 3, 6, 9].includes(count)) {
       const reachable = [];
       for (let lead = 1; lead <= Math.min(2, count - 1); lead++) {
@@ -293,7 +293,11 @@ assert.deepEqual(choose({ tab: "space", target: { id: "s1" } }, "Close"), [["spa
         const current = items(props);
         current.forEach(([label, command], i) => {
           const row = rowAt(tree, i);
-          if (command === "rectangle.restore") {
+          if (command === "rectangle.redo") {
+            assert.ok(walk(row).some(n => n.style.path === "mods/t3-menu/icons/chevron-right.svg"));
+            return;
+          }
+          if (["arrange.history", "rectangle.undo", "rectangle.restore"].includes(command)) {
             assert.ok(walk(row).some(n => n.style.path === "mods/t3-menu/icons/undo.svg"));
             return;
           }

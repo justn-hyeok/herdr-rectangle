@@ -5,6 +5,8 @@
     {"title":"Rectangle · Equal widths","command":"rectangle.equal"},
     {"title":"Rectangle · Grid","command":"rectangle.grid"},
     {"title":"Rectangle · Left two-thirds","command":"rectangle.main"},
+    {"title":"Rectangle · Undo layout","command":"rectangle.undo"},
+    {"title":"Rectangle · Redo layout","command":"rectangle.redo"},
     {"title":"Rectangle · Restore layout","command":"rectangle.restore"}
   ]
 }

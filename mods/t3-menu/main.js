@@ -245,10 +245,15 @@ function items(p, git, mix = {}, data = paneData(p)) {
     case "arrange.center":
     case "arrange.corner":
     case "arrange.duo":
+    case "arrange.history":
     case "arrange.fixed": {
       const {count, size, target} = data;
       if (!count || target.terminal !== tg.terminal) return [];
       if (count === 1) return p.tab === "arrange" ? grouped(recommendations(count, tg, size)) : [];
+      if (p.tab === "arrange.history") return grouped(
+        [["Undo layout", "rectangle.undo", tg], ["Redo layout", "rectangle.redo", tg]],
+        [["Restore layout", "rectangle.restore", tg]],
+      );
       if (p.tab === "arrange.custom") return customItems(count, tg, mix);
       const halves = [["Left half", "rectangle.left", tg], ["Right half", "rectangle.right", tg],
         ["Top half", "rectangle.up", tg], ["Bottom half", "rectangle.down", tg]];
@@ -289,7 +294,7 @@ function items(p, git, mix = {}, data = paneData(p)) {
         ] : [])],
         [["Equal sizes", "arrange.equal", tg],
          ...(count >= 3 ? [["Rows and columns", "arrange.fixed", tg]] : [])],
-        [["Restore layout", "rectangle.restore", tg]],
+        [["Layout history", "arrange.history", tg]],
       );
     }
     case "tab": {
@@ -358,7 +363,8 @@ function panePreview(view, t, p, {count, clicked, size}) {
   }
   return (command, args) => {
     if (p.tab === "pane" && command !== "arrange") return null;
-    if (command === "rectangle.restore") return "mods/t3-menu/icons/undo.svg";
+    if (command === "rectangle.redo") return "mods/t3-menu/icons/chevron-right.svg";
+    if (["arrange.history", "rectangle.undo", "rectangle.restore"].includes(command)) return "mods/t3-menu/icons/undo.svg";
     const mode = command === "pane.split" ? (args.direction === "down" ? "rows" : "equal")
       : samples[command] ?? command.slice("rectangle.".length);
     // Balanced layouts assign panes by position, so no specific cell is promised.
