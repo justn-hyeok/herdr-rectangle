@@ -371,6 +371,17 @@ def same_layout(a, b, repeat=False):
     return len(left) == len(right) and all(same_layout(x, y, repeat) for x, y in zip(left, right))
 
 
+def preserve_unselected(before, after, selected, aspect):
+    old = bounds(before, aspect)
+    new = bounds(after, aspect)
+    for key, rect in old.items():
+        if key in selected:
+            continue
+        other = new.get(key)
+        if other is None or any(abs(left - right) > 1e-9 for left, right in zip(rect, other)):
+            raise Refused("The selected layout would move an unselected pane. Nothing changed.")
+
+
 def restore(node, leaves):
     if node["type"] == "block":
         block = leaves.pop(node["id"])
@@ -384,7 +395,7 @@ def save(path, value):
     os.replace(file.name, path)
 
 
-def apply(mode, tab_id, pane_id, aspect=16/9):
+def apply(mode, tab_id, pane_id, aspect=16/9, selected=None):
     aspect = float(aspect)
     if not math.isfinite(aspect) or aspect <= 0:
         aspect = 16/9
@@ -394,12 +405,141 @@ def apply(mode, tab_id, pane_id, aspect=16/9):
     with subprocess.Popen([hc, "connect"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, text=True) as process:
         try:
-            update(process, mode, tab_id, pane_id, aspect)
+            update(process, mode, tab_id, pane_id, aspect, selected)
         finally:
             process.kill()
 
 
-def update(process, mode, tab_id, pane_id, aspect):
+def collect_ids(node):
+    if node["type"] == "block":
+        return {node["id"]}
+    result = set()
+    for child in node["children"]:
+        result.update(collect_ids(child))
+    return result
+
+
+def selected_subtree(node, selected):
+    """Return the smallest complete subtree whose leaves are exactly selected IDs."""
+    if not selected:
+        return None
+    if node["type"] == "block":
+        return node if {node["id"]} == selected else None
+    if collect_ids(node) == selected:
+        return node
+    for child in node["children"]:
+        found = selected_subtree(child, selected)
+        if found is not None:
+            return found
+    return None
+
+
+def selected_region(node, selected):
+    """Return a complete subtree or a contiguous sibling range with one rectangular area."""
+    exact = selected_subtree(node, selected)
+    if exact is not None:
+        return {"node": exact, "parent": None, "start": None, "end": None}
+
+    def find(parent):
+        if parent["type"] not in ("row", "column"):
+            return None
+        children = parent["children"]
+        child_ids = [collect_ids(child) for child in children]
+        for start in range(len(children)):
+            joined = set()
+            for end in range(start, len(children)):
+                joined.update(child_ids[end])
+                if joined == selected and all(child_ids[i] <= selected for i in range(start, end + 1)):
+                    region = {key: value for key, value in parent.items() if key != "children"}
+                    region["id"] = parent["id"] + ":selected"
+                    region["children"] = children[start:end + 1]
+                    return {"node": region, "parent": parent, "start": start, "end": end}
+                if not joined <= selected:
+                    break
+        for child in children:
+            found = find(child)
+            if found is not None:
+                return found
+        return None
+
+    return find(node)
+
+
+def rectangle_aspect(tree, target_ids, aspect):
+    """Get the actual aspect ratio of a subtree or contiguous sibling range."""
+    found = bounds(tree, aspect)
+    rects = [found[key] for key in target_ids if key in found]
+    if not rects:
+        return aspect
+    left = min(rect[0] for rect in rects)
+    top = min(rect[1] for rect in rects)
+    right = max(rect[0] + rect[2] for rect in rects)
+    bottom = max(rect[1] + rect[3] for rect in rects)
+    return (right - left) / (bottom - top) if bottom > top else aspect
+
+
+def aggregate_size(parent, start, end):
+    """Keep a flat sibling range's exact parent-axis share when it is wrapped."""
+    children = parent["children"][start:end + 1]
+    explicit = [child.get("size", {}) for child in parent["children"]]
+    units = {next(iter(size)) for size in explicit if size}
+    if len(units) > 1:
+        raise Refused("This selection mixes fixed pixels and weighted panes, so it was left unchanged.")
+    unit = next(iter(units), "weight")
+    if unit not in ("px", "weight"):
+        raise Refused(UNSUPPORTED)
+    if unit == "px" and any(not child.get("size") for child in parent["children"]):
+        raise Refused("This selection has mixed pane sizes, so it was left unchanged.")
+    total = sum(child.get("size", {}).get(unit, 1) for child in children)
+    return {unit: total}
+
+
+def replace_subtree(node, target_id, replacement):
+    if node["id"] == target_id:
+        result = dict(node)
+        result.update({key: value for key, value in replacement.items() if key != "id"})
+        return result
+    if node["type"] == "block":
+        return node
+    result = dict(node)
+    result["children"] = [replace_subtree(child, target_id, replacement) for child in node["children"]]
+    return result
+
+
+def replace_region(root, region, replacement):
+    parent = region["parent"]
+    if parent is None:
+        return replace_subtree(root, region["node"]["id"], replacement)
+    start, end = region["start"], region["end"]
+    replacement = dict(replacement)
+    total_size = aggregate_size(parent, start, end)
+    children = parent["children"]
+    if replacement["type"] == parent["type"]:
+        unit, total = next(iter(total_size.items()))
+        inner = []
+        for child in replacement["children"]:
+            item = dict(child)
+            share = child.get("size", {}).get("weight", 1)
+            item["size"] = {unit: total * share}
+            inner.append(item)
+        rebuilt = children[:start] + inner + children[end + 1:]
+    else:
+        replacement["size"] = total_size
+        rebuilt = children[:start] + [replacement] + children[end + 1:]
+    def rebuild(node):
+        if node is parent:
+            result = dict(node)
+            result["children"] = rebuilt
+            return result
+        if node["type"] == "block":
+            return node
+        result = dict(node)
+        result["children"] = [rebuild(child) for child in node["children"]]
+        return result
+
+    return rebuild(root)
+
+def update(process, mode, tab_id, pane_id, aspect, selected=None):
     doc = rpc("doc.get", process=process)
     tabs = [t for s in doc["value"]["spaces"] if not s.get("machine")
             for t in s["tabs"] if t["id"] == tab_id]
@@ -410,6 +550,7 @@ def update(process, mode, tab_id, pane_id, aspect):
     current = structure(tab["root"], leaves)
     if pane_id not in leaves or len({b["content"]["terminal"] for b in leaves.values()}) != len(leaves):
         raise Refused(UNSUPPORTED)
+    selected = [str(p) for p in (selected or [])]
     if len(leaves) < 2:
         raise Refused("This tab needs at least two terminals. Press ⌘D to split.")
     path = DATA / (tab_id + ".json")
@@ -433,12 +574,34 @@ def update(process, mode, tab_id, pane_id, aspect):
         else:
             undo, redo = undo + [snapshot], redo[:-1]
     else:
-        slots = {key: {"type": "block", "id": key} for key in leaves}
-        layout = arrange(mode, tab_id, pane_id, slots, aspect)
-        intent = [mode, pane_id]
-        if unchanged and previous.get("intent") == intent and same_layout(layout, current, repeat=True):
-            return
-        expected = place(current, layout, mode, pane_id, list(leaves), aspect)
+        if selected:
+            if any(p not in leaves for p in selected):
+                raise Refused("The selected pane is no longer in this tab. Choose again.")
+            if len(selected) < 2:
+                raise Refused("Select at least two panes before arranging.")
+            selected = [key for key in leaves if key in set(selected)]
+            if pane_id not in selected:
+                raise Refused("The focused pane is outside the selection. Choose a selected pane.")
+            region = selected_region(current, set(selected))
+            if region is None or region["node"]["type"] == "block":
+                raise Refused("The selected panes do not form one rectangular area. Nothing changed.")
+            local = {key: {"type": "block", "id": key} for key in selected}
+            lead = pane_id if pane_id in local else selected[0]
+            region_node = region["node"]
+            local_aspect = rectangle_aspect(current, selected, aspect)
+            layout = arrange(mode, region_node["id"], lead, local, local_aspect)
+            layout["id"] = region_node["id"]
+            expected_local = place(region_node, layout, mode, lead, selected, local_aspect)
+            expected = replace_region(current, region, expected_local)
+            preserve_unselected(current, expected, set(selected), aspect)
+            intent = [mode, pane_id, selected]
+        else:
+            slots = {key: {"type": "block", "id": key} for key in leaves}
+            layout = arrange(mode, tab_id, pane_id, slots, aspect)
+            intent = [mode, pane_id]
+            if unchanged and previous.get("intent") == intent and same_layout(layout, current, repeat=True):
+                return
+            expected = place(current, layout, mode, pane_id, list(leaves), aspect)
         if same_layout(expected, current):
             return
         undo, redo = (undo + [snapshot])[-HISTORY_LIMIT:], []
@@ -468,7 +631,9 @@ if __name__ == "__main__":
         DATA.mkdir(parents=True, mode=0o700, exist_ok=True)
         with (DATA / ".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            apply(*sys.argv[1:])
+            args = sys.argv[1:]
+            selected = json.loads(args[4]) if len(args) > 4 else None
+            apply(*args[:4], selected=selected)
     except Refused as error:
         print(error)
         sys.exit(1)

@@ -16,6 +16,13 @@
     "\"This layout needs at least 3 panes.\"": "\"이 배치에는 창이 3개 이상 필요해요.\"",
     "\"There aren't enough panes for this custom layout.\"": "\"맞춤 배치에 필요한 창이 부족해요.\"",
     "\"This tab needs at least two terminals. Press ⌘D to split.\"": "\"같은 탭에 터미널이 두 개 이상 필요해요. ⌘D로 분할해 보세요.\"",
+    "\"The selected pane is no longer in this tab. Choose again.\"": "\"선택한 창이 현재 탭에 없어요. 다시 선택해 주세요.\"",
+    "\"Select at least two panes before arranging.\"": "\"배치하려면 창을 두 개 이상 선택해 주세요.\"",
+    "\"The focused pane is outside the selection. Choose a selected pane.\"": "\"현재 포커스 창이 선택 영역 밖에 있어요. 선택한 창을 사용해 주세요.\"",
+    "\"The selected panes do not form one rectangular area. Nothing changed.\"": "\"선택한 창이 하나의 직사각형 영역을 이루지 않아 변경하지 않았어요.\"",
+    "\"This selection mixes fixed pixels and weighted panes, so it was left unchanged.\"": "\"선택 영역에 고정 픽셀과 가중치 창이 섞여 있어 변경하지 않았어요.\"",
+    "\"This selection has mixed pane sizes, so it was left unchanged.\"": "\"선택 영역의 창 크기 형식이 섞여 있어 변경하지 않았어요.\"",
+    "\"The selected layout would move an unselected pane. Nothing changed.\"": "\"선택한 배치가 선택하지 않은 창을 움직이게 되어 변경하지 않았어요.\"",
     "\"Nothing was restored: there is no saved layout, or the tab's panes changed.\"": "\"저장된 배치가 없거나 탭 구성이 바뀌어 복원하지 않았어요.\"",
     "\"Couldn't read Herdr's layout. Check the current arrangement.\"": "\"Herdr 배치 정보를 확인할 수 없어요. 현재 배치를 확인해 주세요.\"",
     "\"No matching layout history for this tab.\"": "\"현재 탭에 적용할 수 있는 배치 이력이 없어요.\""
@@ -107,9 +114,13 @@
     "\"Two large panes\"": "\"두 창 크게\"",
     "\"Equal sizes\"": "\"균등 배치\"",
     "\"Rows and columns\"": "\"행과 열\"",
+    "\"Clear selection\"": "\"선택 해제\"",
     "\"Restore layout\"": "\"원래 배치 복원\"",
     "(step < 0 ? \" previous\" : \" next\")": "(step < 0 ? \" 이전\" : \" 다음\")",
     "\"Undo layout\"": "\"배치 실행 취소\"",
     "\"Redo layout\"": "\"배치 다시 실행\""
+  },
+  "mods/t3-pane/main.js": {
+    "`${chosen.length} selected`": "`${chosen.length}개 선택`"
   }
 }

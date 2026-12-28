@@ -99,6 +99,35 @@ assert.deepEqual(choose({ tab: "tab", target: { id: "b1", space: "s1" } }, "Rena
 }
 assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "Rename pane"), [["pane.rename", { pane: "p1" }]]);
 assert.ok(!block.includes("Rename pane"), "nor rename one outside a tab");
+
+// A selected set is a menu snapshot. Clicking outside it offers no whole-tab fallback.
+{
+  paneList.push({ pane: "p2", tab: "b1", terminal: "t2" });
+  paneList.push({ pane: "p3", tab: "b1", terminal: "t3" });
+  state["rectangle.selected-panes"] = { b1: ["p1", "p2"] };
+  state["rectangle.selected-revisions"] = { b1: 4 };
+  const selectedRoot = { tab: "pane", target: { pane: "p1", terminal: "t1" } };
+  assert.ok(vm.runInContext("items", context)(selectedRoot, null).some((it) => it[0] === "Arrange panes · 2"));
+  const selectedSubmenu = choose(selectedRoot, "Arrange panes · 2")[0][1].props;
+  choose(selectedSubmenu, "Suggested · 2  2×1");
+  assert.deepEqual(Array.from(state["rectangle.command-selection"].selected), ["p1", "p2"]);
+  assert.equal(state["rectangle.command-selection"].revision, 4);
+  assert.ok(!vm.runInContext("items", context)({ tab: "pane", target: { pane: "p3", terminal: "t3" } }, null)
+    .some((it) => it[1] === "arrange"), "a click outside the set does not arrange the whole tab");
+  assert.ok(vm.runInContext("items", context)({ tab: "pane", target: { pane: "p3", terminal: "t3" } }, null)
+    .some((it) => it[1] === "rectangle.clear"), "a stale or outside selection still has an explicit clear action");
+  state["rectangle.selected-panes"].b1 = ["p1", "p3"];
+  state["rectangle.selected-revisions"].b1++;
+  assert.deepEqual(choose(selectedSubmenu, "Suggested · 2  2×1"), [], "a stale menu must not target a different pair");
+  state["rectangle.selected-panes"].b1 = ["p1"];
+  assert.ok(!vm.runInContext("items", context)(selectedRoot, null).some(it => it[1] === "arrange"),
+    "one selected pane must not offer a split in place of arrangement");
+  delete state["rectangle.selected-panes"];
+  delete state["rectangle.selected-revisions"];
+  delete state["rectangle.command-selection"];
+  paneList.pop();
+  paneList.pop();
+}
 // New tab names its space to t3-tabs, in view or not, so the Inbox bar reads the tab as something started there (`fresh`).
 for (const active of [true, false]) {
   spaceList[0].active = active;

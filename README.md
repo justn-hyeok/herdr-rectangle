@@ -19,15 +19,17 @@ cd herdr-rectangle && python3 install.py
 
 Menus and messages are in English. For Korean, run `python3 install.py --language ko`. To switch later, uninstall first.
 
-The installer uses `HERDR_APP_HOME` or `~/.config/herdr-app`. It adds a keyboard listener to the T3 layout, installs the menu changes, and skips conflicting shortcuts. It refuses to overwrite a manual Rectangle installation. Keep the backup in `.herdr-rectangle-backup` for removal.
+The installer uses `HERDR_APP_HOME` or `~/.config/herdr-app`. It checks the T3 menu and pane files, adds a keyboard listener to the T3 layout, installs the menu changes, and skips conflicting shortcuts. It refuses to overwrite a manual Rectangle installation or a changed managed file. Keep the backup in `.herdr-rectangle-backup` for removal, because it restores the original menu and pane files.
 
 ## Try it
 
 1. Open a local terminal tab. Press **⌘D** to split right or **⇧⌘D** to split down.
 2. Right-click a pane and open **Arrange panes**. Use Shift + right-click if a program captures the mouse.
-3. Pick one of six suggestions, or open **Custom**. Set the number of lead panes, edge and share, then click a preview row to apply. A single pane offers two split directions.
-4. Choose **Undo layout** or **Redo layout** under **Layout history** or in the command palette to step through up to 20 changes per tab. Applying a different layout after undo clears redo.
-5. **Restore layout** returns to the original layout even after 20 changes and clears both stacks.
+3. Hold **⌘** and click pane title bars to toggle a tab-local selection. The selected headers are highlighted and show the selected count. Click without ⌘ to focus normally. Click a selected pane's title with the right button to open Rectangle recommendations for the selected panes. Use **⌘-click** again to remove a pane. Press **Esc** or choose **Clear selection** to clear the current tab. Selections in another tab do not apply here.
+4. Pick one of six suggestions, or open **Custom**. With two or more selected panes, commands apply only inside their existing rectangular subtree or a contiguous row or column range. A single selection, a selection that is not one rectangle, a stale pane, or a right-click outside the selection is rejected with no layout change.
+5. Use the same Rectangle shortcuts for the selected set. With no selection, existing whole-tab behavior remains. Undo, redo, and restore keep their tab history and version checks. In **Custom**, set the number of lead panes, edge and share, then click a preview row to apply. A single pane offers two split directions.
+6. Choose **Undo layout** or **Redo layout** under **Layout history** or in the command palette to step through up to 20 changes per tab. Applying a different layout after undo clears redo.
+7. **Restore layout** returns to the original layout even after 20 changes and clears both stacks.
 
 With two lead panes, the second is the next pane in the layout tree, wrapping at the end. The pair can take 25–75% of the tab in 5% steps. The remaining panes can share rows or columns. With six panes, the custom controls produce 570 distinct geometries, ignoring pane identities.
 
@@ -57,6 +59,15 @@ From the checkout, run `python3 install.py --uninstall`. Uninstall before updati
 python3 -B check.py
 python3 -B check-install.py /path/to/herdr-t3
 ```
+
+For manual QA, run the checks below without installing the mod or changing a running app.
+
+- ⌘-click two pane title bars in one tab and confirm both headers highlight and show the same count.
+- Click a header without ⌘ and confirm focus changes normally. Copy and terminal links remain unchanged.
+- Right-click a selected header and confirm recommendations and custom layouts show the selected count. Apply a layout and confirm unselected panes keep their bounds.
+- Try one selected pane and a non-rectangular pair. Confirm a Korean or English warning appears and the document does not change.
+- Close a selected pane, switch tabs, and use **Esc** or **Clear selection**. Confirm stale or outside selections are rejected, the count stays tab-local, and zero selection returns to whole-tab behavior.
+- Exercise undo, redo, and restore after a selected layout.
 
 To reproduce the placement comparison, save the previous helper and run the deterministic simulation. It excludes explicitly pinned panes from the metrics.
 

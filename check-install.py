@@ -48,6 +48,7 @@ def failure(root, uninstall, destination):
 
 
 def check(root, fixture):
+    assert len(set(install.ORIGINALS.values())) == len(install.ORIGINALS)
     paths = (install.LAYOUT, install.KEYS, *install.UPSTREAM)
     for name in paths:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -64,6 +65,9 @@ def check(root, fixture):
         assert (root / name).read_bytes() == (install.SOURCE / name).read_bytes()
     assert not (root / "mods/t3-menu/check-menu.cjs").exists()
     assert {f.name for f in (root / "mods/rectangle").iterdir()} == {"rectangle.py", "main.js", "mod.json"}
+    assert (root / "mods/t3-pane/selection.js").read_bytes() == (install.SOURCE / "mods/t3-pane/selection.js").read_bytes()
+    assert (root / install.ORIGINALS["mods/t3-pane/main.js"]).read_bytes() == original[Path("mods/t3-pane/main.js")]
+    assert (root / install.ORIGINALS["mods/t3-pane/mod.json"]).read_bytes() == original[Path("mods/t3-pane/mod.json")]
     assert json.loads(layout.read_bytes())["floating"][0] == install.BLOCK
     assert json.loads(keys.read_bytes())[install.SECTION].items() >= install.KEYMAP.items()
     for name, backup in install.ORIGINALS.items():

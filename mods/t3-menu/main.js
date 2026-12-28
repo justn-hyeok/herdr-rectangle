@@ -4,7 +4,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, run, props, openOverlay, closeOverlay, theme, keys, terminals, agents, spaces, panes, focused, exec, setShared, layout, settings } from "herdr";
+import { checking, run, props, openOverlay, closeOverlay, theme, keys, terminals, agents, spaces, panes, focused, exec, shared, setShared, layout, settings } from "herdr";
 import { menuKeys, scrollList, propsLit } from "./list.js";
 import { menuRow, menuRule, menuHint, MENU_ROW } from "./menu-row.js";
 import { hoverRow, subLeft } from "./submenu.js";
@@ -26,6 +26,9 @@ import { ghostButton } from "./button.js";
 // What a submenu's close() stamps, for the menu it hangs off (popup-menu.js subGone).
 const SUB_CLOSED = closedKey("t3-menu", "submenu");
 const SPACE_CLOSED = closedKey("t3-menu", "space");
+const SELECTIONS = "rectangle.selected-panes";
+const REVISIONS = "rectangle.selected-revisions";
+const SNAPSHOT = "rectangle.command-selection";
 
 // A menu's measures, as T3's, a rule 4 above and below. The space switcher's 280 width and 10-row cap match the sub-agent list's, so names, durations and marks fit.
 const WIDTH = 220, ARRANGE_WIDTH = 252, PAD = 4, ROW = 28, RULE = 9, SPACE_SHOWN = 10;
@@ -123,10 +126,21 @@ function paneData(p) {
   const target = all.find(pane => pane.pane === tg.pane && (!tg.terminal || pane.terminal === tg.terminal));
   if (!target?.terminal) return {target, count: 0};
   const space = spaces().find(s => s.tabs?.some(t => t.id === target.tab));
-  const group = all.filter(pane => pane.tab === target.tab);
+  const allInTab = all.filter(pane => pane.tab === target.tab);
+  const raw = shared(SELECTIONS)?.[target.tab];
+  const hasSelection = Array.isArray(raw) && raw.length > 0;
+  const chosen = hasSelection ? raw.filter(id => allInTab.some(pane => pane.pane === id && pane.terminal)) : [];
+  // A right-click outside the selected set and a stale selection must never become a quiet whole-tab command.
+  if (hasSelection && (chosen.length < 2 || chosen.length !== raw.length || !chosen.includes(target.pane)))
+    return {target, count: 0, selected: raw, selectionError: true};
+  const revision = shared(REVISIONS)?.[target.tab] ?? 0;
+  if (tg.selectionRevision !== undefined &&
+      (tg.selectionRevision !== revision || tg.selectionTab !== target.tab))
+    return {target, count: 0};
+  const group = hasSelection ? allInTab.filter(pane => chosen.includes(pane.pane)) : allInTab;
   if (!space || space.machine || space.tabs.find(t => t.id === target.tab)?.zoomed || group.some(p => !p.terminal || p.zoomed))
     return {target, count: 0};
-  return {target, count: group.length, clicked: group.indexOf(target), size: globalThis.window?.viewport_size?.()};
+  return {target, count: group.length, clicked: group.indexOf(target), revision, selected: chosen, size: globalThis.window?.viewport_size?.()};
 }
 
 function recommendations(count, target, size) {
@@ -212,14 +226,15 @@ function items(p, git, mix = {}, data = paneData(p)) {
       const toProgram = term?.labels?.["herdr.right-click"] === "program";
       // A terminal shown outside a tab (a layout terminal block, a window) has
       // no pane to split, zoom or close: its pane is the block's id.
-      const {target: tabbed, count} = data;
+      const {target: tabbed, count, selected} = data;
       return grouped(
         tabbed
           ? [
               ["Split right", "pane.split", { direction: "right", pane: tg.pane }],
               ["Split down", "pane.split", { direction: "down", pane: tg.pane }],
               [tabbed.zoomed ? "Exit zoom" : "Zoom pane", "pane.zoom", { pane: tg.pane }],
-              ...(count ? [[`Arrange panes · ${count}`, "arrange", { pane: tg.pane, terminal: tabbed.terminal }]] : []),
+              ...(count ? [[`Arrange panes · ${count}`, "arrange", { pane: tg.pane, terminal: tabbed.terminal, selectionTab: tabbed.tab, selectionRevision: data.revision }]] : []),
+              ...(selected?.length ? [["Clear selection", "rectangle.clear", { pane: tg.pane, tab: tabbed.tab }]] : []),
             ]
           : [],
         [
@@ -590,7 +605,16 @@ export default class Menu extends View {
     // The item keeps Herdr's command, for its icon, its divider and its key; only where it goes changes.
     else if (it[1] === "tab.close") run(`t3-tabs.close-tab:${it[2].id}`);
     else if (it[1] === "pane.close") run(`t3-tabs.close-pane:${it[2].pane}`);
-    else if (it[1].startsWith("rectangle.")) run(`${it[1]}:${it[2].pane}`);
+    else if (it[1].startsWith("rectangle.")) {
+      if (it[1] !== "rectangle.clear") {
+        const target = data?.target;
+        const chosen = data?.selected;
+        if (target?.tab && Array.isArray(chosen) && chosen.length)
+          setShared(SNAPSHOT, {tab: target.tab, pane: it[2].pane, mode: it[1].slice("rectangle.".length),
+            selected: [...chosen], revision: shared(REVISIONS)?.[target.tab]});
+      }
+      run(`${it[1]}:${it[2].pane}`);
+    }
     else if (it[1] === "copy") cx.write_to_clipboard(it[2].text);
     else if (wake !== null) run(`t3-tabs.snooze:${it[2].address}:${wake}`, {});
     else if (it[1] === "custom-snooze") openOverlay({ mod: "t3-inbox", kind: "dialog", frame: "none", width: 384, props: { customSnooze: it[2].address, answer: "t3-tabs.snooze" } });

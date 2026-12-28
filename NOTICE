@@ -11,4 +11,7 @@ Changes in mods/t3-menu/
   mod.json adjusts the menu size.
   check-menu.cjs tests the changes.
 
+Changes in mods/t3-pane/
+  main.js adds Command-click selection and a count on selected headers.
+
 Herdr Rectangle is an independent extension for Herdr T3.

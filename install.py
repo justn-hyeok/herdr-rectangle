@@ -17,10 +17,15 @@ UPSTREAM = {
     "mods/t3-menu/popup-menu.js": "a690a4658971f6bb1a3e3bb3af5c6315291268c5c2fff7deaebd50260cc6bce5",
     "mods/t3-menu/mod.json": "3dd8dd8a128884692bad59ba782fad34ad81ad0847f591a97971f903a99335e5",
     "mods/t3-menu/main.js": "ba3183bd22ed087efa6a04cdd1f8ab6bd32ce1bff40f20cde77341ba71551f19",
+    "mods/t3-pane/main.js": "72becb95b7af55fca562bf0e808d3613e7cd4391c1aa4014d9dceffdb9818d67",
+    "mods/t3-pane/mod.json": "c7fbc39109c1a7e1267583e770680bcad43f127e5576996d030c6b4c17365cf3",
 }
 RUNTIME = ("mods/rectangle/rectangle.py", "mods/rectangle/main.js", "mods/rectangle/mod.json",
-           "mods/t3-menu/rectangles.js", *UPSTREAM)
+           "mods/t3-menu/rectangles.js", "mods/t3-pane/selection.js", *UPSTREAM)
 ORIGINALS = {name: BACKUP + "/" + Path(name).name for name in (*UPSTREAM, LAYOUT, KEYS)}
+# Both T3 modules use main.js and mod.json. Keep backup paths distinct.
+ORIGINALS["mods/t3-pane/main.js"] = BACKUP + "/t3-pane-main.js"
+ORIGINALS["mods/t3-pane/mod.json"] = BACKUP + "/t3-pane-mod.json"
 BLOCK = {"id": "rectangle-keys", "content": {"mod": "rectangle", "props": {"part": "keys"}},
          "edge": "bottom", "align": "start"}
 KEYMAP = {"ctrl-alt-" + key: "rectangle." + mode for key, mode in {
@@ -104,7 +109,7 @@ def source(name, language):
 
 
 def update(home, uninstall, language):
-    for name in ("layouts", "mods", "mods/t3-menu", "mods/rectangle", BACKUP):
+    for name in ("layouts", "mods", "mods/t3-menu", "mods/t3-pane", "mods/rectangle", BACKUP):
         path = home / name
         if path.is_symlink() or (path.exists() and not path.is_dir()):
             raise ValueError(f"Expected a directory: {name}")
@@ -125,12 +130,23 @@ def update(home, uninstall, language):
         state = json.loads(before[MANIFEST], object_pairs_hook=unique)
         if state.get("version") != 1 or not set(state["added"]) <= KEYMAP.keys():
             raise ValueError("Invalid installer manifest.")
+        installed = state.get("installed", {})
+        original_hashes = state.get("original", {})
+        added_runtime = [name for name in RUNTIME if name not in installed]
         for name in RUNTIME:
-            if before[name] is None or sha256(before[name]).hexdigest() != state["installed"][name]:
-                raise ValueError(f"Installed file changed: {name}. Refusing to overwrite it.")
+            if name in installed:
+                if before[name] is None or sha256(before[name]).hexdigest() != installed[name]:
+                    raise ValueError(f"Installed file changed: {name}. Refusing to overwrite it.")
+            elif (sha256(before[name]).hexdigest() if before[name] is not None else None) != UPSTREAM.get(name):
+                raise ValueError(f"Unsupported T3 file for upgrade: {name}")
         for name, backup in ORIGINALS.items():
             data = before[backup]
-            if (sha256(data).hexdigest() if data is not None else None) != state["original"][name]:
+            expected = original_hashes.get(name)
+            if expected is None and name not in original_hashes:
+                if data is not None:
+                    raise ValueError(f"Unexpected backup: {backup}")
+                continue
+            if (sha256(data).hexdigest() if data is not None else None) != expected:
                 raise ValueError(f"Backup changed: {name}")
         if layout["floating"].count(BLOCK) != 1:
             raise ValueError("The Rectangle layout block was removed or changed.")
@@ -138,9 +154,20 @@ def update(home, uninstall, language):
         if reserved(layout):
             raise ValueError("Another layout block references Rectangle.")
         if not uninstall:
-            if any(before[name] != source(name, language) for name in RUNTIME):
+            if not added_runtime and any(before[name] != source(name, language) for name in RUNTIME):
                 raise ValueError("Uninstall the previous version first.")
-            return "Herdr Rectangle is already installed."
+            if not added_runtime:
+                return "Herdr Rectangle is already installed."
+            payload = {name: source(name, language) for name in RUNTIME}
+            changes = {backup: before[name] for name, backup in ORIGINALS.items() if name in added_runtime}
+            changes[MANIFEST] = encode({
+                "version": 1, "added": state["added"],
+                "original": {name: sha256(before[name]).hexdigest() if name in added_runtime else original_hashes[name] for name in ORIGINALS},
+                "installed": {name: sha256(data).hexdigest() for name, data in payload.items()},
+            })
+            changes.update(payload)
+            commit(home, before, changes)
+            return "Herdr Rectangle upgraded."
         for key in state["added"]:
             if section.get(key) == KEYMAP[key]:
                 del section[key]
@@ -151,7 +178,7 @@ def update(home, uninstall, language):
         for name, obj in ((KEYS, keys), (LAYOUT, layout)):
             old = originals[name]
             changes[name] = old if json.loads(old or b"{}") == obj else encode(obj)
-        changes.update((name, originals.get(name)) for name in reversed(RUNTIME))
+        changes.update((name, originals.get(name)) for name in reversed(RUNTIME) if name in installed)
         changes.update((name, None) for name in (*ORIGINALS.values(), MANIFEST))
         commit(home, before, changes)
         for directory in (home / BACKUP, home / "mods/rectangle"):

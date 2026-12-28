@@ -398,3 +398,43 @@ signal.pause()
                     raise AssertionError("Expected broken pipe or timeout")
             assert children[-1].returncode is not None
 print("Rectangle offline tests passed")
+
+# Selected panes are only changed when they form one existing layout subtree.
+def check_selected_layout_guards():
+    import copy
+    tab = "tb" + "a" * 32
+    block = lambda key: {"id": key, "type": "block", "content": {"terminal": "t" + key[-1]}}
+    current = {"id": tab, "type": "row", "children": [
+        {"id": "left", "type": "column", "children": [block("p1"), block("p2")]},
+        block("p3"),
+    ]}
+    leaves = {}
+    from mods.rectangle import rectangle as rectangle_module
+    # The source-level guard is exercised without hc by checking subtree discovery.
+    assert rectangle_module.selected_subtree(current, {"p1", "p2"})["id"] == "left"
+    assert rectangle_module.selected_subtree(current, {"p1", "p3"}) is None
+    changed = rectangle_module.replace_subtree(current, "left", {"id": "left", "type": "row", "children": [block("p2"), block("p1")]})
+    assert changed["children"][1]["id"] == "p3"
+    assert [child["id"] for child in changed["children"][0]["children"]] == ["p2", "p1"]
+
+    flat = {"id": tab, "type": "row", "children": [
+        dict(id="p1", type="block", content={"terminal": "t1"}, size={"weight": 0.2}),
+        dict(id="p2", type="block", content={"terminal": "t2"}, size={"weight": 0.3}),
+        dict(id="p3", type="block", content={"terminal": "t3"}, size={"weight": 0.5}),
+    ]}
+    region = rectangle_module.selected_region(flat, {"p1", "p2"})
+    assert region["parent"] is flat and (region["start"], region["end"]) == (0, 1)
+    local = {key: {"type": "block", "id": key} for key in ("p1", "p2")}
+    slots = rectangle_module.arrange("equal", region["node"]["id"], "p1", local, 1.0)
+    placed = rectangle_module.place(region["node"], slots, "equal", "p1", ["p1", "p2"], 1.0)
+    result = rectangle_module.replace_region(flat, region, placed)
+    rectangle_module.preserve_unselected(flat, result, {"p1", "p2"}, 1.0)
+    assert len(result["children"]) == 3 and all(child["type"] == "block" for child in result["children"])
+    assert rectangle_module.bounds(result, 1.0)["p3"] == rectangle_module.bounds(flat, 1.0)["p3"]
+    assert rectangle_module.selected_region(flat, {"p1", "p3"}) is None
+    nested = {"id": tab, "type": "row", "children": [
+        {"id": "left", "type": "column", "children": [block("p1"), block("p2")]}, block("p3")
+    ]}
+    assert rectangle_module.selected_region(nested, {"p1", "p3"}) is None
+
+check_selected_layout_guards()
