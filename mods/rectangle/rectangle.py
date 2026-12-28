@@ -184,12 +184,12 @@ def resized(current, slots, pinned):
     return result
 
 
-def centers(tree, aspect):
+def bounds(tree, aspect):
     positions = {}
 
     def visit(node, x, y, width, height):
         if node["type"] == "block":
-            positions[node["id"]] = (x + width / 2, y + height / 2)
+            positions[node["id"]] = (x, y, width, height)
             return
         sizes = [child.get("size", {}) for child in node["children"]]
         # Without absolute tab dimensions, mixed px/weight splits use one share per fixed child.
@@ -208,6 +208,27 @@ def centers(tree, aspect):
     scale = max(1, aspect)
     visit(tree, 0, 0, aspect / scale, 1 / scale)
     return positions
+
+
+def centers(tree, aspect):
+    return {key: (x + w / 2, y + h / 2)
+            for key, (x, y, w, h) in bounds(tree, aspect).items()}
+
+
+def travel(a, b):
+    x, y, w, h = a
+    u, v, p, q = b
+    dx, dy = x - u + (w - p) / 2, y - v + (h - q) / 2
+    shared = (max(0, min(x + w, u + p) - max(x, u)) *
+              max(0, min(y + h, v + q) - max(y, v)))
+    # Coordinates use the tab's longer edge as one unit. Penalize long
+    # jumps more steeply, but allow short moves to avoid stranding a pane.
+    distance2 = dx * dx + dy * dy
+    jump = max(0, distance2 - 0.45 ** 2)
+    stay = 0.025 if distance2 < 1e-20 else 0
+    score = distance2 + 0.35 * math.sqrt(distance2) + 1.5 * jump - 0.25 * shared - stay
+    return round(score * 10**10)
+
 
 
 def assignment(cost):
@@ -255,12 +276,15 @@ def place(current, slots, mode, pane, order, aspect):
     if same is not None:
         return same
 
-    before = centers(current, aspect)
-    after = centers(slots, aspect)
+    before = bounds(current, aspect)
+    after = bounds(slots, aspect)
     sources = [key for key in before if key not in pinned]
     targets = [key for key in after if key not in pinned]
-    cost = [[(before[src][0] - after[dst][0]) ** 2 + (before[src][1] - after[dst][1]) ** 2
-             for dst in targets] for src in sources]
+    # Break symmetric ties by traversal order, independent of floating point noise.
+    n = len(sources)
+    # The sum of all rank penalties is strictly less than n cubed.
+    cost = [[travel(before[src], after[dst]) * n**3 + (i - j) ** 2
+             for j, dst in enumerate(targets)] for i, src in enumerate(sources)]
     assigned = {key: sources[i] for key, i in zip(targets, assignment(cost))}
 
     def fill(node):

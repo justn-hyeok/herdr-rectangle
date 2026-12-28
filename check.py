@@ -53,6 +53,30 @@ for n in range(2, 7):
             sum(cost[i][j] for j, i in enumerate(order)) for order in permutations(range(n)))
 assert r.assignment([[1, 1], [1, 1]]) == [0, 1]
 
+def layout(mode, order, focus, aspect):
+    blocks = {key: dict(type="block", id=key) for key in order}
+    return r.arrange(mode, "tab", focus, blocks, aspect)
+
+
+# Tiny differences in equal column widths must not flip the order in a band.
+for start, end, aspect in [("equal", "cols2", 16/9), ("rows", "rows2", 9/16)]:
+    order = list("abcdef")
+    current = layout(start, order, "a", aspect)
+    slots = layout(end, order, "a", aspect)
+    placed = r.place(current, slots, end, "a", order, aspect)
+    assert list(r.centers(placed, aspect)) == order
+
+# Enlarging C on the right used to send D over half the tab height.
+aspect = 9/16
+current = layout("center", "abcd", "a", aspect)
+before = r.centers(current, aspect)
+slots = layout("main-right", before, "c", aspect)
+placed = r.place(current, slots, "main-right", "c", list(before), aspect)
+after = r.centers(placed, aspect)
+assert list(after) == list("bdac")
+assert max(sum((x-y)**2 for x, y in zip(before[k], after[k])) for k in "abd") < 0.4**2
+
+
 with TemporaryDirectory() as temp, patch.object(r, "rpc", rpc), patch.object(r.subprocess, "Popen"):
     r.DATA = Path(temp)
     fail = False
