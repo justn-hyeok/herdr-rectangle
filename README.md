@@ -1,4 +1,8 @@
+[![Herdr Rectangle — Arrange the panes you select.](showcase/banner.svg)](https://justn-hyeok.github.io/herdr-rectangle/)
+
 # Herdr Rectangle
+
+**⌘-click neighboring pane titles to rearrange just that group.** · [Interactive tour](https://justn-hyeok.github.io/herdr-rectangle/)
 
 [한국어](README.ko.md) · **In active development** · v0.1.0
 

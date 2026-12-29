@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herdr Rectangle · Herdr T3 / macOS</title>
+<meta name="description" content="Preview and rearrange terminal panes in Herdr T3 on macOS. Command-click a group, apply a layout and undo changes per tab.">
+<meta property="og:title" content="Herdr Rectangle">
+<meta property="og:description" content="Preview and rearrange terminal panes in Herdr T3 on macOS. Command-click a group, apply a layout and undo changes per tab.">
+<meta name="theme-color" content="#f5f4ef">
+<style>
+:root{--bg:#f5f4ef;--fg:#182239;--accent:#234dca;--ink:#fff;--muted:#465268;--line:#c3cada}
+*{box-sizing:border-box}
+html[lang=en] span[lang=ko],html[lang=ko] span[lang=en],[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main,header,footer{width:min(1180px,91%);margin:auto}
+header,footer,.row,.brand,.cmd{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer{padding:22px 0;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{font-weight:750;letter-spacing:-.04em;font-size:20px;gap:8px}
+.brand b{font:700 26px monospace;color:var(--accent)}
+a{color:inherit;text-underline-offset:4px}
+a:hover{text-decoration-thickness:2px}
+button,.cta{display:inline-flex;align-items:center;justify-content:center;line-height:1.25;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--line);padding:10px 15px;border-radius:9px;min-height:42px;text-decoration:none}
+button:hover,.cta:hover{border-color:currentColor}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+button[aria-pressed=true],.cta{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:5%;align-items:center;padding:clamp(44px,7vw,104px) 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(52px,5.45vw,84px);letter-spacing:-.069em;line-height:1.02;margin:22px 0;text-wrap:balance}
+html[lang=ko] h1{font-size:clamp(42px,4.7vw,68px);line-height:1.16}
+small,.mono,code{font:600 13px/1.5 ui-monospace,monospace}
+small{text-transform:uppercase;color:var(--accent);letter-spacing:.04em}
+p,.help,footer{color:var(--muted)}
+.hero p{font-size:19px;max-width:47ch;margin-bottom:30px}
+.demo{padding:clamp(15px,2.2vw,30px);border:1px solid var(--line);border-radius:22px;min-width:0}
+.demo .row{gap:7px}
+.demo button{font-size:13px;padding:8px 11px}
+.help{font-size:14px;margin-top:14px}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;border-block:1px solid var(--line);padding:32px 0}
+article p{margin-top:10px}
+#install{margin:60px 0;max-width:950px}
+h2{font-size:36px;letter-spacing:-.05em;margin-bottom:10px}
+.cmd{border:1px solid var(--line);padding:16px 20px;border-radius:13px;margin:16px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;flex:1 1 75%;min-width:0}
+#feedback{color:var(--accent)}
+footer{border-top:1px solid var(--line);border-bottom:none;font-size:14px}
+.demo{background:radial-gradient(#c7cddd .8px,transparent .8px) 0 0/13px 13px,#eceef5}
+.grid,#pair{display:grid;gap:6px;min-width:0}
+.grid{grid-template-columns:36% 1fr;height:245px;margin:18px 0}
+#pair{grid-template-rows:1fr 1fr}
+#pair.side{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+.pane{background:#17213b;color:white;min-width:0;border-radius:9px;padding:10px;font:600 12px monospace;overflow:hidden}
+#pair .pane{box-shadow:inset 0 0 0 3px #517fff}
+.pane i{display:block;height:5px;margin:10px 0;background:#8db6ff;width:80%;border-radius:3px}
+.pane i:nth-child(2){width:55%;background:#81e8d9}
+.pane i:nth-child(3){width:65%}
+.pane i:nth-child(4){width:42%;background:#ecac92}
+@media(max-width:920px){.hero{grid-template-columns:1fr;gap:36px}.notes{grid-template-columns:1fr;gap:24px}.demo{width:100%;max-width:620px;justify-self:center}h1{font-size:clamp(42px,9vw,68px)}}
+@media(max-width:510px){header .brand{font-size:17px}header .row{gap:7px;font-size:14px}header button{padding:8px}.hero p{font-size:17px}}
+</style><link rel="canonical" href="https://justn-hyeok.github.io/herdr-rectangle/">
+<meta property="og:url" content="https://justn-hyeok.github.io/herdr-rectangle/">
+</head>
+<body>
+<header><div class="brand"><b aria-hidden="true">◫</b>Herdr Rectangle</div>
+<div class="row"><button id="language">한국어</button><a href="https://github.com/justn-hyeok/herdr-rectangle">GitHub ↗</a></div></header>
+<main>
+<section class="hero">
+<div><small>Herdr T3 / macOS</small><h1><span lang="en">Pick a pair. Split it your way.</span><span lang="ko">두 페인만 골라 원하는 방향으로.</span></h1><p><span lang="en">Keep your editor in place while you turn two stacked terminals into side-by-side logs. Preview layouts inside the current Herdr tab.</span><span lang="ko">편집기는 그대로 두고 위아래로 쌓인 터미널만 나란히 펼치세요. 현재 Herdr 탭에서 배치를 미리 볼 수 있어요.</span></p>
+<div class="row"><a class="cta" href="#install"><span lang="en">Get started ↓</span><span lang="ko">시작하기 ↓</span></a><a href="https://github.com/justn-hyeok/herdr-rectangle#readme"><span lang="en">Read the docs</span><span lang="ko">문서 보기</span> ↗</a></div></div>
+<div class="demo"><small><span lang="en">Interactive preview · Sample data</span><span lang="ko">직접 체험 · 예시 데이터</span></small><div class="grid"><div class="pane">editor<i></i><i></i><i></i><i></i></div><div id="pair"><div class="pane">✓ api<i></i><i></i></div><div class="pane">✓ web<i></i><i></i></div></div></div>
+<div class="row"><button id="stack" aria-pressed="true">⬒ &nbsp;<span lang="en">Stack</span><span lang="ko">위아래</span></button><button id="side" aria-pressed="false">◧ &nbsp;<span lang="en">Side by side</span><span lang="ko">나란히</span></button></div><div class="help"><span lang="en">Two panes selected. Switch the split and watch the editor stay put.</span><span lang="ko">두 페인이 선택됐어요. 배치를 바꿔도 편집기 크기는 그대로예요.</span></div></div>
+</section>
+<section class="notes"><article><small>01 / <span lang="en">Select</span><span lang="ko">선택</span></small><p><span lang="en">⌘-click title bars to select a rectangular group. Esc clears it.</span><span lang="ko">⌘를 누르고 제목 표시줄을 클릭해 직사각형 영역을 고르세요. Esc로 해제합니다.</span></p></article><article><small>02 / <span lang="en">Arrange</span><span lang="ko">배치</span></small><p><span lang="en">Right-click a selected title for six suggestions or set a custom split.</span><span lang="ko">선택한 제목을 우클릭해 추천 배치 6개를 보거나 직접 비율을 정하세요.</span></p></article><article><small>03 / <span lang="en">Restore</span><span lang="ko">복원</span></small><p><span lang="en">Undo up to 20 changes per tab, or restore the original layout.</span><span lang="ko">탭마다 최대 20단계까지 되돌리거나 처음 배치를 복원하세요.</span></p></article></section>
+<section id="install"><h2><span lang="en">Get started</span><span lang="ko">시작하기</span></h2><p><span lang="en">Select the T3 layout in Herdr on macOS first. Requires Python 3.9+ and hc. Only local terminal panes are supported.</span><span lang="ko">macOS의 Herdr에서 먼저 T3 레이아웃을 선택하세요. Python 3.9 이상과 hc가 필요합니다. 로컬 터미널 페인만 지원합니다.</span></p><div class="cmd"><pre><code>git clone https://github.com/justn-hyeok/herdr-rectangle.git
+cd herdr-rectangle &amp;&amp; python3 install.py</code></pre><button id="copy"><span lang="en">Copy</span><span lang="ko">복사</span></button></div><div id="feedback" role="status"></div>
+<a href="https://github.com/justn-hyeok/herdr-rectangle#install"><span lang="en">Full installation guide</span><span lang="ko">전체 설치 안내</span> ↗</a></section>
+</main><footer><span>Herdr Rectangle / Apache-2.0</span><a href="https://github.com/justn-hyeok/herdr-rectangle/issues">GitHub Issues ↗</a></footer>
+<script>
+const el=id=>document.getElementById(id);
+const ko=()=>document.documentElement.lang==='ko';
+function language(k){
+ document.documentElement.lang=k?'ko':'en';
+ el('language').textContent=k?'English':'한국어';
+ if(el('feedback'))el('feedback').textContent='';
+}
+language(navigator.language.startsWith('ko'));
+el('language').onclick=()=>language(!ko());
+if(el('copy'))el('copy').onclick=async()=>{
+ const code=document.querySelector('code');
+ try{await navigator.clipboard.writeText(code.textContent);el('feedback').textContent=ko()?'복사했습니다.':'Copied.'}
+ catch{getSelection().selectAllChildren(code);el('feedback').textContent=ko()?'선택한 명령을 직접 복사하세요.':'Copy the selected command manually.'}
+};
+for(const id of ['side','stack'])el(id).onclick=()=>{
+ el('pair').classList.toggle('side',id==='side');
+ for(const key of ['side','stack'])el(key).setAttribute('aria-pressed',String(key===id));
+};
+</script></body></html>

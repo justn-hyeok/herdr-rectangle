@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Herdr Rectangle — Arrange the panes you select.">
+  <rect width="1200" height="280" rx="24" fill="#121c31"/>
+  <g stroke="#95b8ff" fill="none">
+    <circle cx="1020" cy="140" r="178" opacity=".13"/><circle cx="1020" cy="140" r="150" opacity=".22"/>
+    <path transform="translate(920 90)" d="M0 -10H200V110H0ZM80 -10V110M80 50H200" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="Helvetica,Arial,sans-serif">
+    <text x="60" y="139" font-size="82" font-weight="700" letter-spacing="-2" fill="white">Herdr Rectangle</text>
+    <text x="64" y="204" font-size="35" fill="#95b8ff">Arrange the panes you select.</text>
+  </g>
+</svg>

@@ -1,4 +1,8 @@
+[![Herdr Rectangle — Arrange the panes you select.](showcase/banner.svg)](https://justn-hyeok.github.io/herdr-rectangle/)
+
 # Herdr Rectangle
+
+**⌘를 누르고 이웃한 페인 제목을 클릭해서 그 영역만 재배치해 보세요.** · [직접 체험하기](https://justn-hyeok.github.io/herdr-rectangle/)
 
 [English](README.md) · 계속 개선 중 · v0.1.0
 
