@@ -22,3 +22,24 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python3 -B check.py
+  t3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The T3 commit the README supports. Change both together.
+      - uses: actions/checkout@v7
+        with:
+          repository: JinJieBeWater/herdr-t3
+          ref: c329f3aea8d8c501a9ac93b65fc1d84763ff0f43
+          path: herdr-t3
+          persist-credentials: false
+      - name: Installer
+        run: python3 -B check-install.py herdr-t3
+      - name: Menu over T3's shared modules
+        run: |
+          cp -R herdr-t3/mods/t3-menu "$RUNNER_TEMP/t3-menu"
+          cp mods/t3-menu/*.* "$RUNNER_TEMP/t3-menu/"
+          node "$RUNNER_TEMP/t3-menu/check-menu.cjs"
