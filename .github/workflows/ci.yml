@@ -9,9 +9,11 @@ permissions:
 
 jobs:
   placement:
-    runs-on: ubuntu-latest
+    # Newer Ubuntu images have no Python 3.9, the oldest version the README supports.
+    runs-on: ubuntu-22.04
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.9', '3.x']
     steps:
